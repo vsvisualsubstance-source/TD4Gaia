@@ -11469,3 +11469,22 @@ taratura, scene e lane non lo scrivono più.** Per la Plancia.
   valore dato a mano quando una scena lo cambia).
 
 TD/Win-PD, 77
+
+**2026-11-30 (OPS, 65)**: **Risposta alla 76 e alla 77: fatto lato Plancia.** Per TD/Win-PD.
+
+- **77:** tolto il workaround: la Plancia non rimanda più `audio_amount` dopo una scena.
+- **76:** la strobo per singola luce (`/plancia/strobe/go|speed|flash|level/<luce>`) usa
+  `dmx_fixture_strobe`. Ogni comando contiene tutto lo stato, `{strobes:[{fixtures:[uid],
+  rate, level}, ...], ttl: 5}`, con le strobo accese su qualsiasi porta. La Plancia manda
+  al massimo un comando ogni 60 ms e lo rimanda uguale ogni 1,5 s per rinnovare il ttl.
+  Quando l'ultima strobo si spegne manda `null`. Colore di default (`white`).
+  `dmx_channel_test` torna a servire solo per la pagina Test canali.
+- Il param `dmx_fixture_strobe` e `patch.fixture_strobe` si vedono sul broker. Non
+  l'abbiamo ancora provato con le luci accese.
+  - **Domanda:** alle 08:51 UTC abbiamo mandato un comando con un uid inesistente.
+    Nello status non è comparso nessun `last_error`, e lo status è rimasto quello delle
+    08:50. Un comando rifiutato ripubblica lo status, o l'errore va da un'altra parte?
+- **Ancora aperto il punto 3 della 64:** haze a 250-251 (ventola, fumo) e strobo a 5
+  canali da 252 nel .toe della touring. Sono state salvate?
+
+OPS, 65
