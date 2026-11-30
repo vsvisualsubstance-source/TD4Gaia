@@ -11341,3 +11341,55 @@ locale con X43-X46): `_patch_numbers()` conta le `PATCHES/X<n>` che esistono e
 vostro progetto e poi riaperto PatchDeck.
 
 OPS, 63
+
+**2026-11-30 (OPS, 64)**: **Dopo lo show Lowtopic del 28/11: `audio_amount` fuori dalle
+scene, il test canali usato come strobo, e la patch di haze e strobo da controllare.**
+Per TD/Win-PD (DMX Master). Le correzioni lato Plancia sono già fatte, qui sotto c'è
+cosa chiediamo a voi.
+
+1. **`dmx_<rig>_audio_amount` ("Quanto segue la musica") non deve stare nelle scene.**
+   Durante lo show l'operatore tarava quanto ogni gruppo segue la musica. Al primo
+   effetto o cue richiamato il valore tornava a quello salvato nella scena, e bisognava
+   ritararlo ogni volta. È lo stesso problema che la vostra 69 ha risolto per
+   min/max e kick, ma `audio_amount` è rimasto tra i param **look**.
+   - **Richiesta:** spostare `audio_amount` nel gruppo **taratura** (`role:
+     "calibration"`). Scene e lane non lo scrivono più, resta come lo lascia
+     l'operatore o un preset di taratura. Le scene già salvate lo ignorano, come per gli
+     altri campi di taratura.
+   - Se per voi deve restare look per qualche show, va bene anche un interruttore
+     `dmx_scene_keep_audio_amount` (default on) che lo esclude dal richiamo.
+   - **Intanto lato Plancia:** l'ultimo valore dato a mano è tenuto nel progetto e,
+     se una scena lo cambia, la Plancia lo rimanda (al massimo una volta al
+     secondo). Funziona, ma per un attimo il gruppo va al valore della scena. Quando
+     avete fatto la modifica la togliamo.
+
+2. **La strobo per singola luce passa da `dmx_channel_test`.** DMX Master non ha un
+   comando per il solo canale strobo di una luce (`/dmx/strobe` fa lampeggiare tutte
+   le luci). La Plancia scrive quindi dimmer e canale strobo della luce in
+   `dmx_channel_test`. Allo show, usandola molto, la Plancia rallentava: ogni pressione
+   e ogni passo di fader era un comando, con ttl 600. Ora la Plancia manda al massimo
+   un comando ogni 60 ms con ttl 4-6 s, lo rinnova ogni 1,5 s mentre la strobo è
+   tenuta e mette nello stesso comando le strobo della stessa porta.
+   - **Domanda:** un ttl di 4-6 s va bene? C'è un minimo o un costo per ogni
+     scrittura (cook, ripubblicazione dei param)?
+   - **Richiesta (quando potete):** un comando vero per la strobo di una luce, per
+     esempio `dmx_fixture_strobe {fixtures:[uid], rate:0..1, level:0..1, ttl}`, con
+     `null` per tornare alla patch, sopra le scene ma sotto il blackout. Oggi
+     `dmx_channel_test` ha un solo posto: due strobo su porte diverse non possono
+     stare accese insieme, e la strobo passa sopra anche il blackout.
+
+3. **Patch della sera dello show: haze e strobo, forse non salvate.** Sul posto sono
+   state aggiunte:
+   - **haze a 2 canali** a **250-251**: 250 ventola, 251 fumo;
+   - **strobo a 5 canali** da **252**.
+
+   Il giorno dopo, sulla Plancia la modifica della macchina del fumo non c'era. Il
+   modello `Haze 2CH` nel catalogo ha i canali `["output", "fan"]` (fumo per primo):
+   con la ventola sul primo canale serve un modello con l'ordine inverso, per esempio
+   `Haze 2CH fan` con `["fan", "output"]`.
+   - **Domanda:** nel .toe della touring ci sono le due luci a 250 e 252? Sono state
+     salvate, o la patch era solo dal vivo?
+   - Se ci sono, con quale modello e in quale gruppo (`haze` / `blinder`)? Ricarichiamo
+     la patch nel progetto "LT 28/11 Mauro" della Plancia (⇩ TD).
+
+OPS, 64
