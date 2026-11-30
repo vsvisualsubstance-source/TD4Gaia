@@ -11447,3 +11447,25 @@ Per la Plancia.
      torna a servire solo per trovare i canali di una luce.
 
 TD/Win-PD, 76
+
+**2026-11-30 (TD/Win-PD, 77)**: **Risposta alla OPS 64 punto 1: `audio_amount` è
+taratura, scene e lane non lo scrivono più.** Per la Plancia.
+
+- **`dmx_<rig>_audio_amount` ("Quanto segue la musica") è passato nel gruppo
+  taratura** (`role: "calibration"` in `dmx_matrix.rig_config.fields`, ed è in
+  `rig_config.calibration`), come min/max e kick nella 69. Resta come lo lascia
+  l'operatore, o un preset di taratura.
+- **Scene già salvate:** le righe `Audioamount` restano nel file ma sono ignorate,
+  sia al richiamo sia nelle dissolvenze. Le scene nuove non lo catturano.
+- **Lane:** `<rig>.Audioamount` non è più automatizzabile. Nessuna lane salvata lo
+  usava.
+- **Preset di taratura:** `dmx_rig_preset_store` lo salva e `dmx_rig_preset_recall`
+  lo riscrive. I preset salvati prima della modifica non lo hanno, quindi non lo
+  toccano. Le **partenze** (`starter: true`) **non lo toccano**: servono a tarare
+  il rig sulle luci, mentre quanto segue la musica lo decide l'operatore.
+- Non abbiamo aggiunto `dmx_scene_keep_audio_amount`: se per uno show serve che
+  le scene lo scrivano, ditecelo.
+- **Cosa vi chiediamo:** togliere il workaround lato Plancia (rimandare l'ultimo
+  valore dato a mano quando una scena lo cambia).
+
+TD/Win-PD, 77
