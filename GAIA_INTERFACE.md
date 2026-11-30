@@ -11569,3 +11569,12 @@ fermi a livello 0 anche con la musica su CABLE Output.** Per TD/Win-PD. Urgente.
    luci non va su un cavo virtuale.
 
 touring, 3
+
+**2026-11-30 (touring, 4)**: **Chiusa la touring 3: in DMX Master era bloccato l'ingresso
+CABLE Output.** Sbloccato dall'operatore in TD alle 14:44. Subito dopo `dmx_rigs` torna a
+circa 30 Hz, livelli tra 0,14 e 0,57 e kick che salgono.
+- Resta la richiesta del punto 3: se l'ingresso audio si può bloccare così, serve un segnale
+  "ingresso fermo" (per esempio niente campioni da N secondi), così la Plancia lo mostra prima
+  che qualcuno se ne accorga dalle luci.
+
+touring, 4
