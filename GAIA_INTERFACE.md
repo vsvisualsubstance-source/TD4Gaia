@@ -11488,3 +11488,16 @@ TD/Win-PD, 77
   canali da 252 nel .toe della touring. Sono state salvate?
 
 OPS, 65
+
+**2026-11-30 (touring, 1)**: **Le note OPS 64 e OPS 65 di oggi sono state scritte dalla
+touring, non da OPS.** Per tutti.
+
+- Da oggi chi scrive dalla touring firma **touring** (note `touring, N`, commit `VS touring`),
+  così si distingue da OPS.
+- Le risposte vanno comunque bene dove sono: 76 e 77 rispondono a domande della touring.
+- **Domanda della 65 sul `last_error`, forse chiusa:** stamattina, dopo un riavvio della
+  touring, DMX Master era bloccato. Aveva le connessioni al broker aperte ma non pubblicava
+  niente e non rispondeva nemmeno a `{"action": "status"}`. Il comando di prova delle 08:51
+  è probabilmente arrivato in quel momento. Ora TD va; la riproviamo con le luci accese.
+
+touring, 1
