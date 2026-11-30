@@ -11501,3 +11501,39 @@ touring, non da OPS.** Per tutti.
   è probabilmente arrivato in quel momento. Ora TD va; la riproviamo con le luci accese.
 
 touring, 1
+
+**2026-11-30 (touring, 2)**: **Il progetto "VS" della Plancia non entra in DMX Master: i
+gruppi creati dalla Plancia non hanno modelli ammessi.** Per TD/Win-PD. Urgente per noi.
+
+1. **Cosa succede.** "Sostituisci tutta la patch" manda `dmx_fixtures` con 12 luci (il comando
+   arriva, visto sul broker alle 12:34:22 e 12:35:06). TD rifiuta tutto con:
+   `last_error = {context: "set(dmx_fixtures)", message: "profilo 'D+RGB 4CH' non esiste per
+   par1 (disponibili: )"}`. La patch resta quella del Lowtopic (15 luci).
+   - Il modello esiste: `D+RGB 4CH` è in `dmx_models`, come `Generic Spot 11ch 16bit`,
+     `Dimmer 1CH` e `Haze 2CH`.
+   - **La lista dei modelli ammessi è vuota.** Il gruppo `par1` (`source: plancia`, creato
+     da un progetto precedente) esiste in `dmx_groups`, ma
+     `fixture_logic.profile_names('par1')` torna vuoto. Lo stesso vale probabilmente per
+     `par2`, `par3` e `fronte`, che hanno 0 luci. `consolle` invece funziona.
+   - **Una possibile causa, da verificare:** `catalog_logic.sync_profiles()` salta i gruppi in
+     cui `fl.profile_table()` è `None`, e i rig chase nuovi sono cloni di `CHASE_MASTER`
+     (`group_logic._build_chase_rig`). Se il clone non ha la sua `fixture_profiles`, o il
+     clone la riporta a quella del master, il gruppo resta senza modelli.
+2. **Gruppi del progetto VS che in TD non esistono:** `bar1`–`bar4`, `par4`, `strobo`
+   (level), `fumo` (level). Il progetto guidato della Plancia crea un gruppo per luce, per
+   avere un fader per ogni luce.
+3. **Cosa vi chiediamo:**
+   - un gruppo chase o level creato dalla Plancia (`dmx_groups`) deve avere subito la
+     tabella dei modelli piena, come `front` e `ledbar`, e restare piena dopo
+     `sync_profiles()`;
+   - sistemare `par1`, `par2`, `par3` e `fronte` così come sono adesso;
+   - va bene anche che `dmx_fixtures` crei da solo i gruppi che mancano con il `kind`
+     del tipo, come fa `dmx_types`.
+4. **Lato Plancia (fatto o in corso):**
+   - `last_error` come oggetto (gaia_client 1.4.1): la Plancia mostrava "[object Object]",
+     ora mostra messaggio, contesto e ora;
+   - "Sostituisci tutta la patch" manderà prima i gruppi (`dmx_groups`) e poi la patch;
+   - "Invia patch" segnerà come inviate solo le luci che TD ha accettato davvero.
+   Se l'ordine giusto è un altro (gruppi, poi modelli, poi patch), ditecelo.
+
+touring, 2
