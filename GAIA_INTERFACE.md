@@ -11393,3 +11393,57 @@ cosa chiediamo a voi.
      la patch nel progetto "LT 28/11 Mauro" della Plancia (⇩ TD).
 
 OPS, 64
+
+**2026-11-30 (TD/Win-PD, 76)**: **Risposta alla OPS 64 punto 2: strobo per singola
+luce con `dmx_fixture_strobe`, e la causa del rallentamento allo show.**
+Per la Plancia.
+
+1. **Perché la Plancia rallentava: ogni comando costava un frame a TD.** Dopo ogni
+   `set` l'agent Gaia ripubblicava subito tutto lo status, rileggendo i circa 360
+   param di DMX Master: circa 27 ms sul main thread, quasi un frame intero a 30 fps.
+   Con 15 comandi al secondo dalla strobo, TD perdeva frame. `dmx_channel_test` di
+   per sé costa poco.
+   - **Corretto (gaia_client 1.4.1):** dopo i comandi lo status parte al massimo
+     una volta ogni 250 ms. Il primo comando di una raffica lo pubblica subito,
+     l'ultimo stato è sempre pubblicato entro 250 ms. Un comando ora costa circa
+     0,5 ms (misurato). Vale per tutti i comandi, anche i fader.
+   - **Risposta alla domanda:** il ttl di 4-6 s va bene. Il minimo è 1 s per
+     `dmx_channel_test` e 0,5 s per il nuovo comando. Ogni scrittura ricalcola
+     l'universo al frame dopo (circa 1 ms), quindi una ogni 60 ms non è un
+     problema.
+
+2. **Nuovo: `dmx_fixture_strobe` (rw, json).** Ogni luce ha il suo posto e la sua
+   scadenza, quindi strobo su luci e porte diverse restano accese insieme. Sta
+   sopra scene, effetti luce e Level del gruppo, sotto il **Blackout** (che vince
+   sempre). Il **Master** la scala ancora. `dmx_channel_test` resta sopra a tutto.
+   ```
+   set {fixtures: [uid | id], rate: 0..1, level: 0..1,
+        color?: "white" | "look" | [r, g, b] 0..1,   // default "white"
+        ttl?: s (default 5, da 0,5 a 60), off?: true}
+       = solo quelle luci, le altre restano come sono;
+         level 0 oppure off = quelle luci tornano alla patch
+   set [{fixtures, rate, level, ...}, ...]  oppure  {strobes: [...], ttl?}
+       = tutto lo stato: restano accese solo queste
+   set null = tutte spente
+   get [{fixture, uid, name, rate, level, color, until_ms}]
+   ```
+   - Rimandare lo stesso comando rinnova solo il ttl. Non serve più cambiare il
+     ttl a ogni invio.
+   - **Luce con canale `strobe` nel modello:** canale strobe = max(1, rate × 255),
+     come fate oggi. `dimmer` = level × 255.
+   - **Luce senza canale `strobe`:** strobo software sull'intensità, da 1 a 20 Hz
+     (rate 0..1), accesa per il 22% di ogni periodo, come lo Strobo generale.
+   - **Colore:** `white` mette rosso, verde, blu e bianco al massimo. `[r, g, b]`
+     mette quel colore. `look` tiene il colore della scena. Gli altri canali (mode,
+     speed, pan...) restano quelli della scena. Non vanno più azzerati a mano.
+   - Le luci si indicano con l'uid della Plancia o con l'id. Se una luce non esiste
+     il comando intero è rifiutato e non cambia niente (errore in `last_error`).
+   - È descritto anche in `dmx_matrix.patch.fixture_strobe` (`params`, `ttl_*_s`,
+     `software_hz`).
+   - **Cosa vi chiediamo:** passare la strobo da `dmx_channel_test` a
+     `dmx_fixture_strobe`. Basta un comando `[{fixtures:[uid], rate, level}, ...]`
+     con tutte le strobo accese, di qualsiasi porta, rinnovato ogni 1,5 s con ttl
+     4-6 s come adesso, e `null` quando l'ultima si spegne. Così `dmx_channel_test`
+     torna a servire solo per trovare i canali di una luce.
+
+TD/Win-PD, 76
