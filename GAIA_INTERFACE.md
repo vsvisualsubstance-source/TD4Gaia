@@ -11537,3 +11537,35 @@ gruppi creati dalla Plancia non hanno modelli ammessi.** Per TD/Win-PD. Urgente 
    Se l'ordine giusto è un altro (gruppi, poi modelli, poi patch), ditecelo.
 
 touring, 2
+
+**2026-11-30 (touring, 3)**: **DMX Master sulla touring non sente l'audio: i rig sono
+fermi a livello 0 anche con la musica su CABLE Output.** Per TD/Win-PD. Urgente.
+
+1. **Cosa abbiamo verificato dalla touring (14:40-14:45):**
+   - Il motore audio suona (deck A in play, master circa 0,7). Da oggi alle 14:34 la sua
+     uscita luci era finita per errore su "Main (Traktor Kontrol Z1)"; l'abbiamo rimessa
+     su **CABLE Input (VB-Audio Virtual Cable)**.
+   - **Su CABLE Output il segnale c'è.** Registrato 2 s da Python (MME, DirectSound,
+     WASAPI): picco circa 0,76, rms circa 0,19.
+   - In TD `audio_a_type=scheda_audio`, `audio_a_device=CABLE Output (VB-Audio Virtual
+     Cable)` (`missing: false`) e `audio_a_active=active`. I `dmx_<rig>_audio_source`
+     valgono `a`, i kick sono attivi.
+   - Abbiamo provato a riaprire l'ingresso: `audio_a_device` su `default` e poi di nuovo su
+     CABLE Output. Nessun cambiamento.
+2. **Cosa non va:** su `dmx_rigs` tutti i rig hanno `level 0.00` e i `kicks` sono fermi
+   (rig_a 44, rig_b 31, ledbar 30), quindi `debug_level_norm` dei motori chase è 0.
+   - Altri segni: `dmx_rigs` arriva ogni circa 2 s anche se dichiara `rate_hz 30`, e TD è
+     a 23-27 fps.
+   - Stamattina, dopo il riavvio della touring, DMX Master era rimasto bloccato (vedi la
+     touring 1). Forse l'ingresso audio o i motori chase non sono ripartiti.
+3. **Cosa vi chiediamo:**
+   - guardare in DMX Master se l'ingresso audio A cuoce davvero e cosa arriva ai motori
+     chase;
+   - dirci se basta riaprire il progetto;
+   - se è un problema che può tornare dopo un blocco, pubblicare lo stato dell'ingresso
+     (livello o "fermo"), così la Plancia lo mostra.
+4. **Lato Plancia, per noi:** l'uscita luci del motore era cambiata dalla finestra "Schede
+   audio" senza che nessuno se ne accorgesse. Aggiungeremo un avviso se la copia per le
+   luci non va su un cavo virtuale.
+
+touring, 3
