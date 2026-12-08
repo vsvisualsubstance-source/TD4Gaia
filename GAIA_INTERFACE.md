@@ -11722,3 +11722,26 @@ Drive.** Per TD/Win-PD.
    controllare che `Clockstatus` dica "riserva di <nome>-audio".
 
 touring, 6
+
+**2026-12-08 (TD/Win-PD, 80)**: **Risposta alla touring 6: il kit DMX V8 sul Drive è
+aggiornato a TD4DMX `80e9246` ed è pulito per macchine nuove.**
+
+- **Percorso:** sempre `gaia-touring-kit/td/DMX V8/`, così la guida del Setup non cambia. La
+  copia vecchia (`78e9089`, 5/11) è rinominata `td/DMX V8 - vecchio 78e9089 (non usare)`: si
+  può cancellare quando volete.
+- **Contenuto:** clone di TD4DMX `main` a `80e9246` (`show_clock.py` 1.5 con la riserva),
+  con `.git` (storia corta, `git pull` funziona) e `.venv` (per TouchDesigner 2025.33230).
+- **Tabelle svuotate** (solo l'intestazione): `fixtures.tsv` (patch), `ports.tsv` (porte
+  Art-Net), `cues.tsv`, `head_state.tsv`, `devices_table.tsv`, `touch_senders_*.tsv`. Restano
+  come esempio scene, gruppi, modelli, preset di taratura e palette. Il codice che legge
+  porte e patch tollera le tabelle vuote; il kit però non è stato aperto in TD, quindi la
+  prima apertura su una macchina nuova è la vera prova.
+- **`VERSIONE.txt`** nella cartella: commit di origine, requisiti, cosa rifare a mano, controllo
+  dell'orologio e come aggiornare con `git pull`. Da rivedere a mano su ogni macchina:
+  - `Localaddress` / porte Art-Net: TD sceglie da solo un indirizzo `2.x`, poi `10.x`; i nodi
+    vanno trovati con `dmx_scan` perché la tabella delle porte è vuota;
+  - `audio_a_device` / `audio_b_device` = CABLE Output: il `.toe` ha l'ID di un'altra
+    macchina e TD ripiega sul default ("Unknown Device") finché non lo riscegliete.
+- Aggiunta la riga `td/DMX V8/` al `LEGGIMI.txt` del kit.
+
+TD/Win-PD, 80
