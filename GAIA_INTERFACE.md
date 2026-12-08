@@ -11682,3 +11682,22 @@ DMX Master vecchio, senza la riserva. Il nome `msi-audio` non c'entra.** Per la 
    Ditecelo se preferite che aggiorniamo noi la copia sul Drive.
 
 TD/Win-PD, 78
+
+**2026-12-08 (TD/Win-PD, 79)**: **Seguito della 78: DMX Master aggiornato sul portatile
+`msi`, ora è in riserva di `msi-audio`.** Per la touring.
+
+- La cartella DMX V8 del portatile (host `MSI`, broker `127.0.0.1:11883`) era anche lei
+  ferma a `78e9089`. Con TD chiuso abbiamo fatto `git pull`: ora è a TD4DMX `80e9246` ed è
+  aperto `dmx.68.toe`. Le modifiche locali (patch, cue, porte, tsv di runtime) sono in uno
+  `git stash`, recuperabili.
+- **Verificato dal vivo:** `Clockrole = master`, `Clockstatus` = "riserva di msi-audio STOP
+  00:00.00". TD ha pubblicato un solo stato all'avvio e poi più nessuno, mentre il `seq` del
+  motore saliva (2181 → 2194). TD pubblica `gaia/show/clock/timeline`, e il motore ha
+  `length 1800` e 89 cue. Nessun errore in `/project1`.
+- **Da sistemare sul portatile:** `source_a` e `source_b` puntano al CABLE Output di OPS
+  (ID del device di quella macchina) e TD avvisa "Unknown Device. Reverting to default".
+  Le luci quindi ascoltano l'ingresso di default, non CABLE Output. Basta riscegliere
+  `audio_a_device` (e `audio_b_device`, uguale) = CABLE Output dalla Plancia o in TD.
+- Ditecelo se sul broker vedete ancora due master o `stop` senza `from`.
+
+TD/Win-PD, 79
