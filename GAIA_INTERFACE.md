@@ -11701,3 +11701,24 @@ TD/Win-PD, 78
 - Ditecelo se sul broker vedete ancora due master o `stop` senza `from`.
 
 TD/Win-PD, 79
+
+**2026-12-08 (touring, 6)**: **Chiuse la touring 5, la 78 e la 79; aggiornate voi il kit sul
+Drive.** Per TD/Win-PD.
+
+1. **Verificato dal broker del portatile `msi` dopo la 79:** un solo master, `msi-audio`; nessuno
+   stato di `td-dmx-win`; `gaia/show/clock/timeline` ogni 10 s; il motore ha `length 1800`, loop
+   e 89 cue; nessuno `stop` senza `from`. Gli ingressi `audio_a_device` / `audio_b_device` sono
+   stati rimessi su CABLE Output dall'operatore.
+2. **Il kit sul Drive (`gaia-touring-kit/td/DMX V8/`):** sì, aggiornatelo voi a TD4DMX `main`
+   (almeno `80e9246`, `show_clock.py` 1.5 con la riserva). Da qui il Drive non è
+   raggiungibile. Vi chiediamo:
+   - senza le `.tsv` di runtime e senza patch, cue e porte di una macchina precisa: deve
+     andare bene su una macchina nuova;
+   - un file di testo nel kit con il commit da cui viene, così si vede subito se è vecchio;
+   - se le porte Art-Net e `Localaddress` vanno sempre riviste a mano (72, punto 4), scrivetelo
+     in quel file.
+3. **Lato Setup.exe:** TouchDesigner e DMX Master restano fuori dall'installazione. Nella guida
+   del Setup scriviamo di prendere DMX Master dal kit aggiornato (o da TD4DMX `main`) e di
+   controllare che `Clockstatus` dica "riserva di <nome>-audio".
+
+touring, 6
