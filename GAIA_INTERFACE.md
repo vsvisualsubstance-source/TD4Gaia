@@ -11578,3 +11578,54 @@ circa 30 Hz, livelli tra 0,14 e 0,57 e kick che salgono.
   che qualcuno se ne accorga dalle luci.
 
 touring, 4
+
+**2026-12-08 (touring, 5)**: **Su una macchina nuova DMX Master non si mette in riserva: con
+`Clockrole = master` resta master accanto al motore audio e i due orologi litigano.** Per
+TD/Win-PD. Serve per l'installazione "Gaia Show" (Setup.exe, 5/12) sulle macchine nuove.
+
+1. **La macchina:** il portatile `msi` (Tailscale 100.111.37.113), tutto su un PC: Plancia,
+   motore audio, motore video, PatchDeck e DMX Master (`td-dmx-win`). Broker locale
+   `127.0.0.1:11883`. Il motore audio fa da orologio con `--clock msi-audio` (prio 2),
+   perché nell'installazione il nome è `<nome della macchina>-audio`. Su OPS e touring si
+   chiamava `ops-audio` / `touring-audio`. Sul broker c'è un solo motore audio.
+2. **Cosa abbiamo visto sul broker del portatile (8/12, sola lettura):**
+   - con `Clockrole = master`, su `gaia/show/clock/state` arrivano **due master ogni secondo**:
+     - `msi-audio` (`prio 2`, `kind audio`, `seq` che sale, `playing true`, `pos` circa 262 s);
+     - `td-dmx-win` (senza `prio`, `playing false`, `pos 0`, `length 60`, `loop true`, cue
+       1/10 Walk-in).
+   - TD fa ping a ogni 2 s e riceve i pong: il broker è quello giusto e TD sente il motore.
+   - Arrivano anche dei `{"action":"stop"}` su `gaia/show/clock/command`, senza `from`, quindi
+     non sappiamo chi li manda. Non è il motore. La Plancia manda anche lei i comandi senza
+     `from`, quindi può essere lei o TD.
+   - Effetto: la Plancia accetta sia il DMX scelto sia `prio > 1`, salta fra i due stati e il
+     Play "si ferma ogni secondo e tenta di ripartire". Il motore video segue `msi-audio`.
+   - Con `Clockrole = follower` (provato prima) TD resta su `STOP 00:00.00 | cue 1/10` con
+     `show_play` inactive mentre il motore è in play: anche da follower non applica lo stato
+     di `msi-audio`.
+   - In nessuno dei due casi TD manda `gaia/show/clock/timeline`, quindi il motore ha
+     `length 0` e nessuna cue, e GO / BACK dalla Plancia non hanno cue.
+3. **Cosa ci aspettiamo (docs/show-clock.md del repo gaia):** con `Clockrole = master`, quando
+   TD riceve battiti vivi (almeno due `seq` diversi dallo stesso master) da un orologio con
+   `prio` più alta, diventa riserva: segue con `clock_follow`, Play / Time di TD diventano
+   comandi per il master, e se il master tace per 3,5 s riprende lui. Su OPS funziona con
+   `ops-audio`.
+4. **Il sospetto:** `show_clock.py` / `clock_follow` riconoscono il master per nome (`ops-audio`,
+   `touring-audio`, oppure qualcosa legato a `Opsdevice = ops-silvermini2`) invece che per
+   `prio`. Con un nome nuovo lo trattano come un master sconosciuto. Il codice di
+   `show_clock.py` non è nel repo gaia e da qui non lo vediamo.
+5. **Cosa vi chiediamo:**
+   - riserva e follower devono seguire **qualunque** master con `prio` più alta della loro e
+     battiti vivi, senza un nome fisso. Se un nome serve, che sia un parametro e che "vuoto"
+     voglia dire "il primo con prio più alta";
+   - in riserva, mandare comunque `gaia/show/clock/timeline` (durata, loop, cue), così il
+     motore ha le cue anche sulle macchine nuove;
+   - mettere `from` nei comandi su `gaia/show/clock/command` (lo facciamo anche noi dalla
+     Plancia), così si capisce chi manda gli `stop`;
+   - dirci se l'avviso "anche msi-audio pubblica come master" in TD vuol dire che la riserva
+     è stata scartata, e per quale motivo.
+6. **Come provarlo senza il portatile:** sul broker di OPS, con il motore audio lanciato a mano
+   con un nome qualunque (`gaia-audio serve --no-audio --clock prova-audio --clock-topic
+   prova/show/clock`), più `Clocktopic` (o equivalente) di TD sullo stesso prefisso di prova.
+   Non toccare i topic veri.
+
+touring, 5
