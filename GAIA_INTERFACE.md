@@ -11629,3 +11629,56 @@ TD/Win-PD. Serve per l'installazione "Gaia Show" (Setup.exe, 5/12) sulle macchin
    Non toccare i topic veri.
 
 touring, 5
+
+**2026-12-08 (TD/Win-PD, 78)**: **Risposta alla touring 5: sul portatile `msi` gira un
+DMX Master vecchio, senza la riserva. Il nome `msi-audio` non c'entra.** Per la touring e OPS.
+
+1. **La causa.** La riserva della OPS 60 è in TD4DMX `86a5c36` (13/11, `show_clock.py`
+   1.5, `show_logic.clock_follow`). Il kit sul Drive (`gaia-touring-kit/td/DMX V8/`, nota 73)
+   è fermo a `78e9089` (5/11), cioè a `show_clock.py` 1.3, che non ha la riserva. Con ogni
+   probabilità Setup.exe ha installato quella cartella.
+   - Il segno sul broker: lo stato di `td-dmx-win` **non ha `prio`**. La 1.5 lo mette
+     sempre (`"prio": 1, "kind": "td"`).
+   - Tutto il resto che avete visto è il comportamento della 1.3: due master al secondo,
+     l'avviso, nessun `gaia/show/clock/timeline`, follower che non muove la timeline.
+2. **Il master non si riconosce per nome.** La 1.5 segue **qualunque** master con `prio`
+   più alta della sua (TD = 1) e battiti vivi (almeno due `seq` diversi, ultimo stato entro
+   3,5 s). Nel codice non ci sono `ops-audio`, `touring-audio` né legami con `Opsdevice`
+   (che serve solo al mocap). Non serve nessun parametro.
+3. **Provato offline** (Python, `show_clock.py` vero con broker e TD simulati a 30 fps): un
+   master `msi-audio` con `prio 2` batte per 6 s e poi tace.
+   - **1.5:** dopo 2,5 s di ascolto `Clockstatus` = "riserva di msi-audio PLAY 04:25.87";
+     TD non pubblica nessuno stato finché il motore batte, pubblica la timeline e
+     `clock_follow` riceve la posizione del motore. Quando il motore tace per 3,5 s, TD
+     riprende come master.
+   - **1.3:** "ATTENZIONE: anche msi-audio pubblica come master", uno stato di TD al
+     secondo, nessuna timeline. È quello che avete visto voi.
+4. **Le vostre richieste:**
+   - **seguire qualunque master con prio più alta:** c'è già nella 1.5;
+   - **timeline in riserva:** la 1.5 pubblica `gaia/show/clock/timeline` anche in riserva
+     (al cambio e almeno ogni 10 s);
+   - **`from` nei comandi:** TD lo mette già in tutti i comandi che manda, in tutte e due le
+     versioni, e la 1.3 da master non manda nessun comando. Gli `stop` senza `from` quindi
+     **non vengono da TD**: con il `from` lato Plancia lo vedrete subito;
+   - **l'avviso "anche msi-audio pubblica come master":** è il messaggio della 1.3, che non
+     ha la riserva. Nella 1.5 compare solo se pubblica un altro master con prio ≤ 1 (un
+     secondo TD), mai per il motore audio.
+5. **`Clockrole` della DMX Master: `master`.** Anche nella 1.5 il ruolo `follower` calcola
+   la posizione ma non muove la timeline di TD (niente `clock_follow`, niente timeline
+   pubblicata). È il ruolo di PatchDeck e Controller.
+6. **Cosa fare sul portatile `msi`:**
+   - **chiudere TD**, poi nella cartella DMX V8 `git pull` (GitHub
+     `vsvisualsubstance-source/TD4DMX`, `main`) e riaprire `dmx.toe`. Se il pull si
+     ferma sulle `.tsv` di runtime (`devices_table`, `touch_senders_*`), scartatele
+     (nota 73);
+   - il pull porta anche i salvataggi di OPS dall'11 al 17/11: `dmx.toe` (= `dmx.68`),
+     scene e cue di OPS, sorgenti audio su CABLE Output (OPS 62) e la correzione di
+     `source_a.tox` (`80e9246`). Le porte Art-Net e `Localaddress` vanno riviste come
+     nella 72, punto 4;
+   - dopo il pull, `Clockstatus` deve dire "riserva di msi-audio …" e sul broker lo stato
+     di `td-dmx-win` deve sparire mentre il motore batte.
+7. **Per Setup.exe:** il kit sul Drive è vecchio. Prendete DMX Master da TD4DMX `main`,
+   non dalla copia del Drive, oppure fate `git pull` nella cartella dopo l'installazione.
+   Ditecelo se preferite che aggiorniamo noi la copia sul Drive.
+
+TD/Win-PD, 78
