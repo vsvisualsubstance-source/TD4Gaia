@@ -3,9 +3,10 @@ prova.py — collaudo del motore del volto. Da lanciare PRIMA di toccare la rete
 
     python3 docs/avatar/prova.py /percorso/di/gnm-head.bin
 
-Verifica i numeri misurati sul modello vero (vedi docs/AVATAR-VOLTO.md §9) e poi
-fa girare qualche secondo di vita del volto di Gaia. Se tutte le righe dicono ok,
-il motore e' a posto e puoi passare a costruire gli operatori.
+Verifica i numeri misurati sul modello vero (vedi docs/AVATAR-VOLTO.md §9), fa
+girare qualche secondo di vita del volto di Gaia e controlla l'emersione dalla
+sfera dell'anima. Se tutte le righe dicono ok, il motore e' a posto e puoi
+passare a costruire gli operatori.
 """
 
 import sys
@@ -15,7 +16,7 @@ import numpy as np
 
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from gnm_head import GNMHead                     # noqa: E402
-from gaia_volto import VoltoDiGaia, VISEMI, UMORI  # noqa: E402
+from gaia_volto import VoltoDiGaia, Emersione, VISEMI, UMORI  # noqa: E402
 
 ATTESI = {
     'vertex_count': 17821,
@@ -159,13 +160,54 @@ def main(percorso):
              max(mascella) > 0.3 and mascella[-1] < 0.05,
              f'massimo {max(mascella):.2f}, a fine frase {mascella[-1]:.3f}')
 
+    print('\n--- il volto emerge dalla sfera dell\'anima ---')
+    n = 8000
+    em = Emersione(head, n, seme=99,
+                   skip=('cornea', 'socket', 'gums', 'teeth', 'tongue'),
+                   ordine='dal centro')
+    centro_sfera = np.array([0.0, 0.24, 0.02])
+    rng = np.random.RandomState(4)
+    d = rng.normal(size=(n, 3))
+    sfera = centro_sfera + 0.30 * d / np.linalg.norm(d, axis=1)[:, None]
+    P, _ = g.frame(dt, anima)
+    casa = head.gather(em.campioni, P)
+
+    verifica('a k=0 sono esattamente la sfera',
+             np.allclose(em.posizioni(sfera, casa, 0.0), sfera, atol=1e-12))
+    verifica('a k=1 sono esattamente il volto',
+             np.allclose(em.posizioni(sfera, casa, 1.0), casa, atol=1e-12))
+
+    dist = [float(np.linalg.norm(em.posizioni(sfera, casa, k / 100) - casa, axis=1).mean())
+            for k in range(101)]
+    verifica('la distanza dal volto cala sempre, senza andirivieni',
+             all(dist[i + 1] <= dist[i] + 1e-12 for i in range(100)),
+             f'da {dist[0]*100:.1f} cm a {dist[-1]*1e6:.0f} nm')
+
+    r = np.linalg.norm(em.casa - em.casa.mean(0), axis=1)
+    dentro = r < np.percentile(r, 20)
+    bordo = r > np.percentile(r, 80)
+    meta = em.posizioni(sfera, casa, 0.25)
+    d_dentro = float(np.linalg.norm(meta[dentro] - casa[dentro], axis=1).mean())
+    d_bordo = float(np.linalg.norm(meta[bordo] - casa[bordo], axis=1).mean())
+    verifica('si forma dal centro verso fuori', d_dentro < d_bordo * 0.85,
+             f'a meta strada: centro {d_dentro*100:.1f} cm, bordi {d_bordo*100:.1f} cm')
+
+    t0 = time.perf_counter()
+    for i in range(30):
+        Pi, _ = g.frame(dt, anima)
+        em.posizioni(sfera, head.gather(em.campioni, Pi), 0.5)
+    per_em = (time.perf_counter() - t0) / 30 * 1000
+    print(f'  frame intero (volto + {n} particelle): {per_em:.2f} ms')
+    verifica('l\'emersione sta nel frame a 60 fps', per_em < 16.0, f'{per_em:.2f} ms')
+
     print(f'\n{buoni} controlli passati, {cattivi} falliti.')
     if cattivi:
         print('\nNON costruire operatori finche non sono tutti a posto.')
         return 1
-    print('\nTutto a posto. Le due domande aperte restano quelle di AVATAR-VOLTO.md §9:')
-    print('  1. il TTS di Gaia espone fonemi e durate (Piper) oppure no?')
-    print('  2. il volto va dentro Visuals/soul_geo o in un Visuals/face_geo nuovo?')
+    print('\nTutto a posto. Resta una domanda sola (AVATAR-VOLTO.md §9):')
+    print('  il TTS di Gaia espone fonemi e durate (Piper) oppure no?')
+    print('Dove appendere il volto non e\' piu\' in dubbio: emerge dalla sfera')
+    print('dell\'anima, quindi vive dentro Visuals/soul_geo.')
     return 0
 
 

@@ -260,3 +260,90 @@ class VoltoDiGaia:
         """
         p = self.pesi(dt, anima, livello, viseme)
         return self.head.update(self.identita, p, self.posa(anima)), p
+
+
+# ---------------------------------------------------------------- emersione
+#
+# "Il volto emerge dalla sfera dell'anima" — deciso il 23/12/2026.
+#
+# Non una testa renderizzata accanto al soul_geo: le STESSE particelle della
+# sfera che si riorganizzano e diventano un viso. Due cose servono perche'
+# funzioni, e sono tutt'e due qui:
+#
+#  1. ogni particella ha una CASA FISSA sul volto (un triangolo e tre
+#     baricentriche, da sample_surface). Cosi' resta la stessa particella
+#     mentre il volto parla: se si ricampionasse a ogni frame si vedrebbe
+#     formicolare.
+#  2. le particelle non arrivano tutte insieme. Ognuna ha una sua soglia, e
+#     il viso si forma in un ordine — dal centro verso fuori, dal basso, o a
+#     caso. Un passaggio tutto in blocco sembra un taglio di montaggio, non
+#     una cosa che nasce.
+#
+# Le posizioni sulla sfera NON le genera questo modulo: le passa TD, da
+# soul_geo, qualunque cosa ci sia. Cosi' la sfera resta quella di Gaia.
+
+
+class Emersione:
+    """Dalla sfera al volto e ritorno, particella per particella."""
+
+    def __init__(self, head, n, seme=99, skip=('cornea', 'socket'),
+                 ordine='dal centro', larghezza=0.35):
+        """n: quante particelle (le stesse di soul_geo).
+
+        skip: regioni da non campionare. Il valore di default e' quello del
+        motore. Per l'anima conviene spesso togliere anche l'interno della
+        bocca, che da' particelle invisibili finche' Gaia non parla:
+            skip=('cornea','socket','gums','teeth','tongue')
+        Con 4000 particelle e lo skip di default finiscono nella bocca circa
+        400 particelle su 4000, cioe' una su dieci.
+
+        ordine: 'dal centro' (il viso si forma attorno al naso e si allarga),
+                'dal basso', 'casuale'.
+        larghezza: quanto si sfalsano le soglie, 0 = tutte insieme.
+        """
+        self.head = head
+        self.n = n
+        self.campioni = head.sample_surface(n, seme, skip)
+        self.casa = head.gather(self.campioni, head.template)
+        self.larghezza = float(max(0.0, min(0.9, larghezza)))
+
+        import numpy as _np
+        if ordine == 'dal basso':
+            chiave = -self.casa[:, 1]
+        elif ordine == 'casuale':
+            rs = _np.random.RandomState(seme)
+            chiave = rs.rand(n)
+        else:                                   # dal centro
+            centro = self.casa.mean(axis=0)
+            chiave = _np.linalg.norm(self.casa - centro, axis=1)
+        o = _np.argsort(chiave)
+        self.soglia = _np.empty(n)
+        self.soglia[o] = _np.linspace(0.0, 1.0, n)   # 0 = parte per prima
+
+    def posizioni(self, punti_sfera, pos_volto, k, curvatura=0.0, normali=None):
+        """Dove stanno le particelle adesso. (N,3).
+
+        punti_sfera: (N,3) da soul_geo, le posizioni quando Gaia non ha volto.
+        pos_volto:   (N,3) da head.gather(emersione.campioni, posizioni), cioe'
+                     il volto di questo frame, con espressione e posa.
+        k: 0 = sfera pura, 1 = volto pieno. Legalo a quel che vuoi: lifeIndex,
+           il fatto che Gaia stia parlando, un evento.
+        curvatura: alza le particelle lungo la normale mentre viaggiano, cosi'
+                   il passaggio e' un arco invece che una corda. In metri.
+        normali: (N,3) normali del volto sulle particelle, se vuoi la curvatura.
+        """
+        import numpy as _np
+        k = float(max(0.0, min(1.0, k)))
+        a = self.soglia * self.larghezza
+        b = _np.clip((k - a) / max(1e-6, 1.0 - self.larghezza), 0.0, 1.0)
+        b = b * b * (3.0 - 2.0 * b)             # smoothstep: niente spigoli
+        bb = b[:, None]
+        fuori = punti_sfera * (1.0 - bb) + pos_volto * bb
+        if curvatura and normali is not None:
+            fuori = fuori + normali * (_np.sin(_np.pi * b) * curvatura)[:, None]
+        return fuori
+
+    def quante_emerse(self, k):
+        """Quante particelle hanno gia' raggiunto il volto, per i contatori."""
+        a = self.soglia * self.larghezza
+        return int(((k - a) / max(1e-6, 1.0 - self.larghezza) >= 1.0).sum())

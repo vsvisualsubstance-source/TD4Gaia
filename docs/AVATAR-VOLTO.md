@@ -43,8 +43,8 @@ usare il modello, ma se un giorno va rigenerato chiedilo a Mauro.
 | file | cos'e' |
 |---|---|
 | `gnm_head.py` | il motore, porting di `gnm-head.js` in numpy puro. Nessuna dipendenza da TD. |
-| `gaia_volto.py` | lo strato di Gaia: umore -> blendshape, visemi, vita a riposo. |
-| `prova.py` | il collaudo: 22 controlli sul modello vero. Lanciarlo **prima** di toccare la rete TD. |
+| `gaia_volto.py` | lo strato di Gaia: umore -> blendshape, visemi, vita a riposo, e `Emersione` (il volto che nasce dalla sfera dell'anima). |
+| `prova.py` | il collaudo: 27 controlli sul modello vero. Lanciarlo **prima** di toccare la rete TD. |
 
 `gnm_head.py` e' stato verificato contro `gnm-head.js`, quello che gira in
 produzione sul sito, nello stesso identico caso (seme 12345, sei blendshape,
@@ -206,15 +206,48 @@ a fianco mentre sviluppi.
    displacement dei vertici da texture nel GLSL MAT — il pattern standard, così
    il frame non passa mai da Python.
 
-### Nota di regia — leggila prima di scegliere dove appenderlo
+### Regia — DECISO il 23/12/2026: il volto emerge dalla sfera dell'anima
 
-La vista di default di Volto è a **particelle** (Points), non a mesh. Il
-`soul_geo` di Gaia è già una nuvola di punti, descritta nel sito come *"la cosa
-più simile a un volto che Gaia abbia"*. La strada giusta è far **emergere** il
-viso dalla sfera dell'anima con le stesse particelle, non appiccicare una testa
-renderizzata lì accanto. Volto ha già
-`sampleSurface(count, seed, skip=['cornea','socket'])`, che campiona punti sulla
-superficie: è nato per questo.
+Non una testa renderizzata accanto al `soul_geo`: **le stesse particelle della
+sfera** che si riorganizzano e diventano un viso. Il `soul_geo` è già una nuvola
+di punti, descritta nel sito come *"la cosa più simile a un volto che Gaia
+abbia"*; la vista di default di Volto è a particelle. Era la strada giusta e
+adesso è la strada scelta.
+
+Il codice c'è ed è provato: `Emersione` in `docs/avatar/gaia_volto.py`.
+
+```python
+em = Emersione(head, n=8000, seme=99,
+               skip=('cornea','socket','gums','teeth','tongue'),
+               ordine='dal centro')
+
+# a ogni frame:
+P, pesi = volto.frame(dt, anima, livello=livello_voce)
+casa    = head.gather(em.campioni, P)          # il volto di questo frame
+punti   = em.posizioni(sfera_da_soul_geo, casa, k)
+```
+
+Due cose che la fanno funzionare, e sono tutt'e due dentro:
+
+1. **ogni particella ha una casa fissa sul volto** — un triangolo e tre
+   baricentriche da `sample_surface`. Così resta la stessa particella mentre il
+   volto parla: se si ricampionasse a ogni frame si vedrebbe formicolare.
+2. **non arrivano tutte insieme.** Ognuna ha la sua soglia e il viso si forma in
+   un ordine — `'dal centro'` (attorno al naso, poi si allarga), `'dal basso'`,
+   `'casuale'`. Un passaggio in blocco sembra un taglio di montaggio, non una
+   cosa che nasce.
+
+Le posizioni sulla sfera **non** le genera il modulo: le passa TD da `soul_geo`,
+qualunque cosa ci sia. La sfera resta quella di Gaia.
+
+Misurato: `k=0` dà esattamente la sfera, `k=1` esattamente il volto, la distanza
+cala sempre senza andirivieni, e il costo è **1,11 ms per frame con 8.000
+particelle** (preparazione 42 ms, una volta sola). `k` legalo a quello che
+vuoi: `lifeIndex`, il fatto che Gaia stia parlando, un evento.
+
+Attenzione allo `skip`: col valore di default (quello del motore) circa una
+particella su dieci finisce dentro la bocca — gengive, denti, lingua — e resta
+invisibile finché Gaia non parla. Per l'anima conviene toglierle.
 
 Volto ha sei modalità di vista — Particles, Surface, Wireframe, Wax, Skin,
 Both — che si prestano a essere guidate da `lifeIndex` e dallo stato di sogno:
@@ -346,7 +379,7 @@ stati modificati, quindi serve anche la nota di modifica — è già in testa a
 
     python3 docs/avatar/prova.py /percorso/di/gnm-head.bin
 
-Deve dire **22 controlli passati, 0 falliti**. Verifica da solo tutto quello
+Deve dire **27 controlli passati, 0 falliti**. Verifica da solo tutto quello
 che segue, piu' il costo per frame; se una riga dice SBAGLIATO, fermati li'.
 Questi sono i numeri che controlla:
 
@@ -368,11 +401,11 @@ fps. La CPU basta: non inseguire la GPU prima di aver misurato che serve.
 Se il bounding box ti esce ~0,50 su tutti e tre gli assi hai letto `template`
 come planare: è interleaved (§3).
 
-Poi, **prima** di scrivere operatori, rispondi a due cose:
+Poi, **prima** di scrivere operatori, resta una domanda sola a cui rispondere:
+quale delle tre sorgenti di tempo per il parlato è realistica con il TTS attuale
+di Gaia — Piper espone fonemi e durate, sì o no? Da quello dipende la qualità
+del labiale e nient'altro: tutto il resto funziona comunque.
 
-1. quale delle tre sorgenti di tempo per il parlato è realistica con il TTS
-   attuale di Gaia (Piper espone fonemi e durate, sì o no?) — da quello dipende
-   tutto il resto;
-2. dove appendere il viso nella rete: dentro `Visuals/soul_geo` come seconda
-   sorgente di punti, oppure come componente nuovo `Visuals/face_geo` che entra
-   in `render1` accanto agli altri sei.
+La seconda domanda non c'è più: **il volto emerge dalla sfera dell'anima**,
+deciso. Quindi il viso vive dentro `Visuals/soul_geo`, non in un componente
+nuovo. Vedi §5.

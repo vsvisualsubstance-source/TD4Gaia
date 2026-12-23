@@ -163,6 +163,75 @@ class GNMHead:
         B = np.tensordot(self.skin, M, axes=(1, 0))        # (V,3,4)
         return np.einsum('vij,vj->vi', B[:, :, :3], P) + B[:, :, 3]
 
+
+    # ------------------------------------------------------------------
+    # Campionamento della superficie: serve a far emergere il volto dalla
+    # sfera dell'anima. Ogni particella riceve una CASA fissa sul volto —
+    # un triangolo e tre coordinate baricentriche — cosi' resta la stessa
+    # particella mentre il volto parla e cambia espressione. Senza questo,
+    # a ogni frame le particelle si ridistribuirebbero e si vedrebbe
+    # formicolare.
+    #
+    # Stesso generatore con seme di gnm-head.js: uno stesso seme da' lo
+    # stesso campionamento nel browser e qui (verificato, identico).
+
+    def sample_surface(self, count, seed=1, skip=('cornea', 'socket')):
+        """count particelle distribuite sulla superficie in proporzione all'area.
+
+        skip: regioni da non campionare. Di default cornea e socket, che sono
+        gusci trasparenti e cavita': campionarle metterebbe punti dove l'occhio
+        non se li aspetta.
+        """
+        T = self.triangles
+        no = {self.regions.index(s) for s in skip if s in self.regions}
+        P = self.template
+
+        a, b, c = T[:, 0], T[:, 1], T[:, 2]
+        dentro = ~(np.isin(self.region[a], list(no)) |
+                   np.isin(self.region[b], list(no)) |
+                   np.isin(self.region[c], list(no)))
+        area = np.zeros(len(T))
+        u = P[b] - P[a]
+        v = P[c] - P[a]
+        area[dentro] = np.linalg.norm(np.cross(u[dentro], v[dentro]), axis=1)
+        cum = np.cumsum(area)
+        tot = float(cum[-1])
+
+        s = int(seed) & 0xFFFFFFFF
+
+        def prossimo():
+            nonlocal s
+            s = (s + 0x6D2B79F5) & 0xFFFFFFFF
+            q = _imul(s ^ (s >> 15), 1 | s)
+            q = (((q + _imul(q ^ (q >> 7), 61 | q)) & 0xFFFFFFFF) ^ q) & 0xFFFFFFFF
+            return ((q ^ (q >> 14)) & 0xFFFFFFFF) / 4294967296.0
+
+        idx = np.zeros((count, 3), dtype=np.int32)
+        bary = np.zeros((count, 3))
+        reg = np.zeros(count, dtype=np.uint8)
+        for i in range(count):
+            x = prossimo() * tot
+            lo, hi = 0, len(cum) - 1
+            while lo < hi:                      # la stessa ricerca binaria del JS
+                m = (lo + hi) >> 1
+                if cum[m] > x:
+                    hi = m
+                else:
+                    lo = m + 1
+            r1 = np.sqrt(prossimo())
+            r2 = prossimo()
+            idx[i] = T[lo]
+            bary[i] = (1 - r1, r1 * (1 - r2), r1 * r2)
+            reg[i] = self.region[T[lo][0]]
+        return {'count': count, 'idx': idx, 'bary': bary, 'region': reg}
+
+    def gather(self, samples, src):
+        """Porta posizioni o normali dei vertici sulle particelle. (N,3)."""
+        idx, bary = samples['idx'], samples['bary']
+        return (src[idx[:, 0]] * bary[:, 0:1] +
+                src[idx[:, 1]] * bary[:, 1:2] +
+                src[idx[:, 2]] * bary[:, 2:3])
+
     def compute_normals(self, P):
         """Normali per vertice, mediate sui triangoli."""
         N = np.zeros_like(P)
