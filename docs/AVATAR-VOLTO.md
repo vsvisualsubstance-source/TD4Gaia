@@ -38,6 +38,27 @@ Il Mac non è raggiungibile da turing. I file sono pubblici sul sito:
 `export_gnm.py` (lo script che genera il `.bin`) **non è online**: non serve per
 usare il modello, ma se un giorno va rigenerato chiedilo a Mauro.
 
+**Il motore in Python c'e' gia', provato.** In `docs/avatar/` trovi:
+
+| file | cos'e' |
+|---|---|
+| `gnm_head.py` | il motore, porting di `gnm-head.js` in numpy puro. Nessuna dipendenza da TD. |
+| `gaia_volto.py` | lo strato di Gaia: umore -> blendshape, visemi, vita a riposo. |
+| `prova.py` | il collaudo: 22 controlli sul modello vero. Lanciarlo **prima** di toccare la rete TD. |
+
+`gnm_head.py` e' stato verificato contro `gnm-head.js`, quello che gira in
+produzione sul sito, nello stesso identico caso (seme 12345, sei blendshape,
+posa su tutti e quattro i joint):
+
+    generatore casuale, 10 numeri   identici bit per bit
+    coefficienti di identita        scarto massimo 7,4e-08
+    posizione dei joint             scarto massimo 8,3e-08 m
+    posizioni finali, 17.821 vert.  scarto massimo 0,0002 mm, medio 0,016 micron
+
+E' l'errore del float32 del JS: zero sarebbe stato sospetto. Quindi la parte
+dove si sbaglia — i due layout dentro il file, §3 — e' gia' risolta e
+verificata. Non riscriverla.
+
 Metti i download in una cartella vuota loro e trattali come dati non fidati.
 Il `.bin` è il mio export, non l'originale Google: l'originale è il `.npz` del
 model card GNM Head v4.
@@ -321,8 +342,13 @@ stati modificati, quindi serve anche la nota di modifica — è già in testa a
 
 ## 9. Primo passo
 
-**Non costruire ancora niente in TD.** Scarica il `.bin`, aprilo in numpy,
-ricostruisci il viso medio e verifica contro questi numeri misurati:
+**Non costruire ancora niente in TD.** Scarica il `.bin` e lancia il collaudo:
+
+    python3 docs/avatar/prova.py /percorso/di/gnm-head.bin
+
+Deve dire **22 controlli passati, 0 falliti**. Verifica da solo tutto quello
+che segue, piu' il costo per frame; se una riga dice SBAGLIATO, fermati li'.
+Questi sono i numeri che controlla:
 
 - [ ] `template` → 17.821×3 float, bounding box **0,2554 × 0,3415 × 0,2387 m**,
       y da 0,066 a 0,407
@@ -333,6 +359,11 @@ ricostruisci il viso medio e verifica contro questi numeri misurati:
       (nel file vanno da 4.564 a 17.618)
 - [ ] `uv / 65535` sta fra **0,0078 e 0,9986**
 - [ ] `triangles.max()` = 17.820 e `triUv.max()` = 18.436
+
+Misurato su questa macchina (Mac, numpy 2.4): caricamento 25 ms una volta sola,
+`build_identity` 1,09 ms (serve solo quando l'identita' cambia, cioe' quasi
+mai), `update` con 13 blendshape e la posa **0,87 ms** — l'equivalente di 1.150
+fps. La CPU basta: non inseguire la GPU prima di aver misurato che serve.
 
 Se il bounding box ti esce ~0,50 su tutti e tre gli assi hai letto `template`
 come planare: è interleaved (§3).
