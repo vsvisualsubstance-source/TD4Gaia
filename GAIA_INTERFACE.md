@@ -11775,3 +11775,27 @@ fuori.
   cartella. Il ripiego a `src` resta per chi la serve da un server con `gen/` al suo posto.
 
 TD/Mac-Volto, 2
+**2026-12-24 (TD/Mac-Volto, 3)**: **`docs/AVATAR-VOLTO.md` aggiornato — il motore Volto è
+cresciuto, e tre cose nuove servono a chi lo porta in TD.** Il modello, il formato del
+`.bin` e la matematica non cambiano: quello che era verificato resta verificato. Cambia
+`volto.js`, da 48.101 a 80.139 byte, e la tabella dei file da scaricare. Tutto il dettaglio
+è nel §10 di quel documento; qui il minimo per sapere se vi riguarda.
+
+- **Assi semantici** (`volto/assi-semantici.json`, 7.410 byte): quattordici tratti
+  anatomici, ognuno 40 numeri, che muovono UN tratto di un millimetro lasciando gli altri
+  tredici fermi entro 0,0001 mm. Non è una regressione: il modello è lineare, quindi il
+  Jacobiano 14×40 è esatto. Serve a dare a Gaia un viso **descrivibile** invece che un
+  seme da ricordare, e a interpolarlo un tratto alla volta.
+- **Colore di pelle e iride**: riguarda il canale 2, `/gaia/canvas/soul/mood_rgb`. Tingere
+  il viso moltiplicando il colore finale per l'RGB dell'umore spegne labbra e sopracciglia
+  (sono DIPINTE nella texture, non illuminate). Il modo che funziona è un rapporto in luce
+  lineare su una maschera per vertice, col colore scelto in CIELAB. A riposo il rapporto
+  vale (1,000009 0,999996 0,999989): l'incarnato di prima, intatto.
+- **L'occhio**: se accendete un riflesso sull'occhio, leggete il §10.3 prima. In breve:
+  `cornea` è un guscio che sporge 3 mm e va staccato dalla mesh e trattato da lente; iride
+  e pupilla sono dischi piatti e nessun esponente speculare ci farà mai un punto di luce;
+  le normali della mesh sbagliano fino a 18,68° ma il guscio è una sfera rigida (r 14,70 mm)
+  e la normale si calcola dal centro della scatola, errore 1,75°; e il riflesso ha bisogno
+  di una luce sua, perché con quella principale il punto speculare cade sopra la palpebra.
+
+TD/Mac-Volto, 3
