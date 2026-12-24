@@ -17,6 +17,7 @@ i lati, va sempre **pushata** qui, non solo salvata localmente.
 | **TD/DMX** | Device DMX V7 (inattiva dal 25/8) | Mac di Mauro | `Mauro` |
 | **TD/Win-PD** | PatchDeck V8, copia Windows (`gaia_client` + `gaia_dmx_client`), via Envoy (porta 1982), e DMX V8 standalone (`td-dmx-win`), via Envoy (porta 9875) | PC `MSI`, `C:/Users/nicol/Desktop/release/PatchDeck V8 - EXPORT WIN` (non è un repo git) e `C:/Users/nicol/Desktop/release/DMX V8` (repo `TD4DMX`) | `Nicol` |
 | **TD/Mac-Ctrl** | ControllerV8 (`td-controller-macmauro`, family `mixeraudio`), via Envoy (porta 9871) | Mac di Mauro (`192.168.1.135`), `~/Documents/TD/release/ControllerV8` | `Mauro` |
+| **TD/Mac-Volto** | Sito `visualsubstance.xyz` e strumenti AV che ci girano dentro: motore Volto (`docs/AVATAR-VOLTO.md`) e Regia (`docs/REGIA.md`). Lavoro web, niente TD e niente Envoy | Mac di Mauro, albero del sito | `Mauro` |
 
 **Regole per le etichette**:
 - Ogni voce del changelog porta la propria etichetta: `**AAAA-MM-GG (Etichetta, n)**`.
@@ -11745,3 +11746,32 @@ aggiornato a TD4DMX `80e9246` ed è pulito per macchine nuove.**
 - Aggiunta la riga `td/DMX V8/` al `LEGGIMI.txt` del kit.
 
 TD/Win-PD, 80
+**2026-12-24 (TD/Mac-Volto, 2)**: **Regia v15 con nove generatori è in `docs/regia/`,
+montata e con i sorgenti.** Deposito temporaneo, perché da Gaia si possa lavorare sui
+sorgenti. Spiegazione completa in `docs/REGIA.md`; qui solo quello che serve sapere da
+fuori.
+
+- **Cosa c'è:** `docs/regia/regia.html` (1.113.382 byte, l'applicazione montata: doppio
+  clic e va, nessuna dipendenza e nessuna rete), `regia-sorgente.html` (341.394, la pagina
+  prima dell'incorporamento — è questa che si modifica), `gen/*.html` (i nove generatori,
+  573.078 in tutto, ognuno autonomo anche aperto da solo) e `regia-assembla.php`, che
+  rimonta il tutto.
+- **Nove generatori invece di quattro**, tutti della famiglia "Tessuto": `tessuto`,
+  `corde`, `creste`, `lava`, `cellule`, `linee`, `rilievo`, `testi`, `veli`. Verificati
+  tutti: una sola tela 2560×1440, disegnano e animano, zero errori in console, zero
+  dipendenze esterne.
+- **La pagina è scesa da 4.087.649 a 1.113.382 byte**, un quarto. Il vecchio `creste` era
+  un altro strumento ("Creste / Video", 2,6 MB, voleva un file video e senza restava nero)
+  ed è stato tolto, non sostituito: la sua riga da 2.549.860 caratteri era quella che
+  faceva mozzare la pagina dal filtro dell'hosting.
+- **Se dovete toccarla:** `regia.html` è PRODOTTA, non si modifica a mano. Si tocca la
+  sorgente o un file in `gen/`, poi `php regia-assembla.php`. Aggiungere un generatore sono
+  quattro mosse (file, chiave in `$GEN`, tre voci in `regia-sorgente.html`, rimontare):
+  dal 24/12 il resto del programma si ricava da `PAGEGEN` e non va toccato.
+- **Perché i generatori stanno dentro il file** e non accanto: Regia copia la tela
+  dell'iframe a ogni fotogramma, e da cartella locale Chrome dà a ogni file un'origine
+  opaca — `contentDocument` torna null senza sollevare niente, e il canale resta nero in
+  silenzio. Con `srcdoc` l'iframe eredita l'origine del genitore e funziona anche da
+  cartella. Il ripiego a `src` resta per chi la serve da un server con `gen/` al suo posto.
+
+TD/Mac-Volto, 2

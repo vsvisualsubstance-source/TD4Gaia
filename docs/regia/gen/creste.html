@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tessuto Creste</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#07060c;overflow:hidden;color:#e4e0f2;font:13px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif}
+#c{position:fixed;inset:0;margin:auto;display:block;max-width:100vw;max-height:100vh;touch-action:none}
+body.nudo,body.nudo #c{cursor:none}
+#ui{position:fixed;top:12px;right:12px;width:290px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow-y:auto;background:#0d0b16ee;border:1px solid #2d2844;border-radius:8px;padding:12px;scrollbar-width:thin;scrollbar-color:#4a4270 transparent}
+.nudo #ui,.nudo #msg{display:none}
+h1{font-size:15px;margin:0;font-weight:600}
+.testa{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+#fps{color:#938bb5;font-variant-numeric:tabular-nums}
+details{border-top:1px solid #2d2844;padding:7px 0}
+summary{cursor:pointer;font-weight:600;padding:3px 0}
+label.r{display:grid;grid-template-columns:1fr 46px;gap:0 6px;margin:7px 0 0}
+label.r input{grid-column:1/3;width:100%;margin:3px 0 0;accent-color:#62e08a;height:18px}
+label.r output{text-align:right;color:#a9a1cc;font-variant-numeric:tabular-nums}
+.b{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}
+button,select,input[type=text]{font:inherit;color:inherit;background:#1d1930;border:1px solid #3a3358;border-radius:5px;padding:6px 9px;min-width:0}
+button{cursor:pointer;flex:1 1 auto}button:hover{background:#2b2547}
+button.on{background:#b01464;border-color:#e0357f}
+select,input[type=text]{flex:1 1 100%;width:100%}
+:focus-visible{outline:2px solid #62e08a;outline-offset:1px}
+.col{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0;text-align:center;color:#a9a1cc;font-size:12px}
+.col input{width:100%;height:30px;padding:0;border:0;background:none;cursor:pointer}
+#dur,#rfps{flex:1 1 40%;width:auto}
+#msg{position:fixed;left:14px;bottom:12px;color:#fff;background:#0d0b16dd;padding:7px 11px;border-radius:6px;opacity:0;transition:opacity .4s;pointer-events:none}
+.tasti{color:#a9a1cc;margin:6px 0 0}
+.src{background:#171327;border-radius:6px;padding:8px 9px;margin:8px 0}
+.src>div:first-child{display:flex;align-items:center;gap:8px;font-weight:600}.src>div:first-child span{flex:1}.src .ct{font-weight:400;color:#a9a1cc}
+.pad{flex:none!important}.pad.hit{background:#62e08a;color:#07060c}
+.mt{position:relative;height:8px;margin:7px 0;background:#2d2844;border-radius:4px;overflow:hidden}.mt i{position:absolute;inset:0;background:#62e08a;transform-origin:left;transform:scaleX(0)}.mt b{position:absolute;top:0;bottom:0;width:2px;background:#ff5c78}
+label.r select{grid-column:1/3;margin-top:4px}label.r output{white-space:nowrap}
+.pals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.pals span{position:relative;display:flex}.pals button{width:100%;padding:0 0 4px;overflow:hidden;font-size:12px;line-height:1.2}
+.pals button i{display:block;height:24px;margin-bottom:4px}.pals .x{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:0;line-height:1;background:#0d0b16cc}
+.sp{display:flex;gap:6px;flex:1 1 100%}.sp label{flex:1;display:flex;align-items:center;gap:8px;padding:6px 9px;border:1px solid #3a3358;border-radius:5px;cursor:pointer}.sp input{accent-color:#62e08a;width:17px;height:17px;margin:0}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="ui">
+ <div class="testa"><h1>Tessuto Creste</h1><span id="fps"></span></div>
+ <div id="gen"></div>
+ <details open><summary>Uscita</summary>
+  <div class="b"><select id="out" aria-label="Formato di uscita"><option value="0">Finestra</option><option value="1920x1080">1920 × 1080</option><option value="3840x2160">3840 × 2160</option><option value="1080x1920">1080 × 1920 verticale</option><option value="1080x1080">1080 × 1080</option></select>
+  <select id="ris" aria-label="Qualità"><option value="0.67">Qualità leggera</option><option value="1" selected>Qualità normale</option><option value="1.5">Qualità alta (linee più fini)</option></select>
+  <button id="pausa">Pausa</button><button id="riparti">Riparti</button><div class="sp" role="group" aria-label="Effetti attivi, anche nel casuale"><label><input type="checkbox" id="onb">Blur</label><label><input type="checkbox" id="onm">Mosh</label></div><button id="caso">Casuale tutto</button><button id="casof">Casuale creste</button><div class="sp"><button id="cprec">‹ Precedente</button><button id="csucc">Successivo ›</button></div><button id="png">PNG</button><button id="svg">SVG</button><button id="rec">Registra</button><button id="full">Schermo intero</button></div>
+  <div class="b"><select id="dur" aria-label="Durata del render"><option value="5">5 secondi</option><option value="10" selected>10 secondi</option><option value="15">15 secondi</option><option value="30">30 secondi</option><option value="60">1 minuto</option><option value="180">3 minuti</option></select><select id="rfps" aria-label="Fotogrammi al secondo"><option>25</option><option>30</option><option value="50">50</option><option selected>60</option></select><button id="ren">Render perfetto</button></div>
+  <p class="tasti">Registra cattura quello che vedi, audio compreso se usi un file. Render perfetto calcola ogni fotogramma, anche in 4K, ma senza audio.</p>
+ </details>
+ <div class="b"><select id="preset" aria-label="Preset"></select>
+  <input type="text" id="nome" placeholder="Nome del nuovo preset" aria-label="Nome preset">
+  <button id="salva">Salva</button><button id="canc">Elimina</button><button id="esp">Esporta</button><button id="imp">Importa</button>
+  <input type="file" id="file" accept=".json" hidden></div>
+ <details open><summary>Audio</summary>
+  <div class="b"><button id="mic">Ingresso audio</button><button id="af">File audio</button></div>
+  <div class="b"><select id="paud" aria-label="Preset audio"></select><button id="casoa">Casuale audio</button></div>
+  <select id="dev" hidden aria-label="Dispositivo audio"></select><input type="file" id="fi" accept="audio/*,video/*" hidden>
+  <div id="asl"></div></details>
+ <details><summary>Taratura audio</summary><div id="cal"></div></details>
+ <details open><summary>Palette</summary>
+  <div class="b"><button id="ba" class="on">Palette A</button><button id="bb">Palette B</button></div>
+  <div class="col" id="colori"></div>
+  <div class="b"><button id="pcaso">Casuale</button><button id="pmesc">Mescola</button><button id="psucc">Successiva</button><button id="pscam">Scambia A e B</button><button id="psalva">Salva palette</button></div>
+  <div id="psl"></div><div class="pals" id="pals"></div></details>
+ <div id="gruppi"></div>
+ <details><summary>Tasti e comandi</summary>
+  <p class="tasti">K e S simulano kick e snare, I inverte i colori, C palette successiva, G nuove creste, T taglio di inquadratura, A casuale con gli stessi colori, U casuale audio, ← e → casuale precedente e successivo, V salva SVG, B blur sì/no, M mosh sì/no, H pannello, F schermo intero, spazio pausa, R riparti, P foto, 1–9 preset. Trascina sull’immagine per spostarla, rotella per lo zoom, doppio clic per tornare al centro.</p>
+ </details>
+</div><div id="msg" role="status"></div>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),cv=$('c');
+/* ---------- parametri: chiave,[nome,min,max,passo,default] ---------- */
+const NOME='tessuto_creste';
+const G={
+ 'Forma':{seme:['Seme delle creste',0,999,1,71],morf:['Durata del passaggio',0,10,.1,2.5],liv:['Numero di creste',2,18,1,7],amp:['Altezza del rilievo',0,3,.01,1],dis:['Distanza tra le creste',.2,2.5,.01,1],fr:['Frequenza',.15,4,.01,1],ruv:['Ruvidità',0,3,.01,1],det:['Dettaglio fine',0,1,.01,.5],aff:['Punte affilate',0,1,.01,0],bor:['Bordi sfumati',0,4,.01,1]},
+ 'Colore delle creste':{flu:['Scorrimento del colore',-1,1,.005,.083],ban:['Passaggi di colore',.1,5,.01,1],sta:['Stacco tra le creste',0,3,.01,1],gra0:['Sfumatura verticale',-2,3,.01,1],ondc:['Onda di colore',0,4,.01,1],neb:['Foschia',0,4,.01,1],net:['Bande nette',0,1,.01,0],fase:['Fase',0,1,.005,0]},
+ 'Superficie':{ril:['Luce sui versanti',0,1,.01,0],laz:['Direzione della luce',-90,90,1,-35],filo:['Filo di luce sulla cresta',0,3,.01,0],filos:['Spessore del filo',.1,6,.01,1],omb:['Ombra tra le creste',0,1,.01,0],gra:['Grana dei versanti',0,2,.01,0],gdm:['Dimensione della grana',.25,6,.01,1],gst:['Stiramento della grana',.5,20,.1,6],lin:['Linee sulla superficie',0,1,.01,0],ldir:['Disegno delle linee',['Contorni del colore','Parallele alla cresta','Verticali'],0],lnn:['Densità delle linee',1,60,.5,14],lsp:['Spessore delle linee',.03,.95,.01,.3],inte:['Intensità',.1,3,.01,1],nsvg:['Righe sotto ogni cresta nell’SVG',0,60,1,12]},
+ 'Movimento':{ava:['Scorrimento laterale',-2,2,.01,0],par:['Parallasse',0,2,.01,.6],mar:['Avanzamento (− si allontana)',-3,3,.01,0],evo:['Evoluzione della forma',0,3,.01,.15]},
+ 'Inquadratura':{zoom:['Zoom',.3,6,.01,1],px:['Posizione orizzontale',-1,1,.01,0],py:['Posizione verticale',-1,1,.01,0],rol:['Inclinazione',-180,180,1,0],gir:['Rollio automatico',-60,60,.5,0],vaga:['Inquadratura che vaga',0,1,.01,0],spec:['Specchio',['Nessuno','Destra e sinistra','Alto e basso','Quattro parti'],0]},
+ 'RGB e mosh':{sep:['Separazione RGB',0,60,.1,0],sepa:['Angolo della separazione',-180,180,1,90],sepv:['Irregolarità',0,2,.01,.7],mos:['Mosh',0,1,.01,0],mosb:['Dimensione dei blocchi',4,96,1,16]},
+ 'Blur':{blut:['Tipo di blur',['Uniforme','Direzionale','Zoom'],0],blu:['Quantità',0,60,.5,0],blua:['Angolo (direzionale)',-180,180,1,0],blud:['Blur di profondità',0,3,.01,0],bluf:['Cresta a fuoco (0 vicina, 1 lontana)',0,1,.01,.2],sfu:['Sbavatura RGB',0,1,.01,1]},
+ 'Scia e bagliore':{scia:['Scia',0,.99,.005,0],sciaz:['Zoom della scia',.94,1.06,.001,1],sciar:['Rotazione della scia',-3,3,.05,0],bag:['Bagliore',0,2,.01,0],nucleo:['Nucleo chiaro',0,1,.01,0]},
+ 'Colore':{inv:['Inversione',['Nessuna','Negativo','Tinta complementare','Solo luce'],0],invq:['Quantità inversione',0,1,.01,1],sat:['Saturazione',0,2,.01,1],contr:['Contrasto',.5,2,.01,1],lum:['Luminosità',.2,1.5,.01,1],tinta:['Rotazione tinta',0,360,1,0],giro:['Giro tinta automatico',0,60,.5,0]}};
+const PG={mix:['Mix palette A / B',0,1,.01,0],dis2:['Dissolvenza tra palette',0,10,.1,.6]};
+const TESTA={speed:['Velocità generale',0,3,.01,1]};
+const TG=[['','Nessuno'],['amp','Altezza del rilievo'],['vel','Velocità'],['spe','Spettro nelle creste'],['onda','Onda d’urto'],['mar','Avanzamento'],['flu','Scorrimento del colore'],['ban','Stacco tra le creste'],['filo','Filo di luce'],['gra','Grana dei versanti'],['neb','Foschia'],['ruv','Ruvidità'],['inte','Intensità'],['lin','Linee sulla superficie'],['sep','Separazione RGB'],['mos','Mosh'],['zoom','Zoom'],['rot','Rotazione'],['scossa','Scossa'],['bag','Bagliore'],['scia','Scia'],['tinta','Rotazione tinta'],['inv','Inversione colore'],['mix','Mix palette A / B'],['blu','Blur']];
+const TGT=TG.map(x=>x[1]),TI=Object.fromEntries(TG.map((x,i)=>[x[0],i]));
+const ACT=['Nessun comando','Riparti','Casuale','Palette successiva','Preset successivo','Casuale + palette','Inverti colori','Scambia A e B','Nuove creste','Taglio di inquadratura','Casuale con gli stessi colori'];
+const SRCS=[['bass','Bassi'],['mid','Medi'],['high','Alti'],['kick','Kick'],['snare','Snare']];
+const AD={bass:[TI.amp,.4],mid:[TI.spe,.4],high:[TI.filo,.4],kick:[TI.onda,.6],snare:[TI.flu,.5]};
+const AS=Object.fromEntries(SRCS.map(([k],i)=>[k,{['d'+k]:['Agisce su',TGT,AD[k][0]],['a'+k]:['Quantità',0,1,.01,AD[k][1]],
+ ...(i>2?{['s'+k]:['Sensibilità',0,1,.01,.55],['r'+k]:['Coda',40,1000,5,220],['c'+k]:['Comando',ACT,0],['n'+k]:['Ogni quanti colpi',1,64,1,16]}:{})}]));
+const CAL={auto:['Livello',['Manuale','Automatico'],1],gain:['Guadagno',.1,8,.01,1],gate:['Soglia rumore',0,.6,.01,.06],att:['Attacco bande',1,150,1,8],rel:['Rilascio bande',20,1200,5,180],
+ flo:['Taglio bassi / medi',80,500,5,160],fhi:['Taglio medi / alti',1500,8000,50,4000],fkick:['Frequenza kick',40,120,1,60],fsn:['Frequenza snare',1200,6000,50,2200]};
+const UN={rkick:' ms',rsnare:' ms',att:' ms',rel:' ms',flo:' Hz',fhi:' Hz',fkick:' Hz',fsn:' Hz',dis2:' s',morf:' s',tinta:'°',rol:'°',gir:'°/s',laz:'°',sepa:'°',sep:' px',blu:' px',blua:'°',mosb:' px',speed:'×',flu:' giri/s',zoom:'×'};
+/* otto tinte in cerchio: sono quelle di Creste V13 */
+const DEF={col:['#041116','#06373e','#312f3f','#852e39','#e42b32','#ff9d7e','#d34c47','#6a1b29'],colB:['#00020a','#081a50','#10309a','#3c50ff','#00c8ff','#40ffd0','#0a7ab0','#062a5a']};
+for(const g of[...Object.values(G),PG,...Object.values(AS),CAL,TESTA])for(const k in g)DEF[k]=g[k].at(-1);
+/* come nella v7: taratura, sensibilità e comandi non entrano nei preset */
+const AUD=new Set(Object.values(AS).flatMap(Object.keys)),FISSI=new Set([...Object.keys(CAL),'speed','ckick','csnare','nkick','nsnare','skick','ssnare','onb','onm']);
+DEF.onb=DEF.onm=0;
+const P={...DEF,col:[...DEF.col],colB:[...DEF.colB]};let banco='col';
+let miei={};try{miei=JSON.parse(localStorage.getItem('tessuto_creste')||'{}')}catch(e){}
+const FAB={
+ 'Creste':{},
+ 'Creste in cammino':{mar:.35,evo:.1,flu:.05,ril:.35,omb:.25,vaga:.15},
+ 'Metallo':{ril:.85,filo:.7,gra:.45,omb:.4,evo:.1,flu:.04,sep:3,bag:.12,mar:.12},
+ 'Creste accese':{filo:1.6,filos:.7,omb:.8,ril:.5,gra0:.5,neb:.4,sta:1.6,flu:.03,mar:.2,bag:.25,sep:6},
+ 'Guglie':{seme:212,amp:1.7,aff:.85,ruv:1.7,det:.65,liv:9,ril:.5,omb:.4,flu:.05,ava:.12},
+ 'Onde lunghe':{seme:340,fr:.4,ruv:.3,det:.15,bor:2.4,liv:10,amp:1.3,ava:.2,par:1.2,evo:.4,flu:.06},
+ 'Foglie di carta':{seme:88,liv:14,dis:1.15,ruv:.7,neb:.1,ondc:.3,gra0:.15,sta:1.8,omb:.75,bor:.15,flu:.03,mar:.15,ril:.25},
+ 'Seta':{seme:501,fr:.55,ruv:.12,det:0,liv:6,neb:2,bor:4,ban:1.6,evo:.7,flu:.09,amp:1.4},
+ 'Curve di colore':{lin:1,lnn:15,lsp:.3,neb:.45,flu:.05,bor:1,evo:.25,inte:1.2},
+ 'Tratteggio':{lin:1,ldir:1,lnn:22,lsp:.3,liv:9,sta:1.5,neb:.3,ava:.1,flu:.05,inte:1.2},
+ 'Pioggia di linee':{lin:1,ldir:2,lnn:30,lsp:.35,amp:1.5,liv:11,sta:2,ava:.25,flu:.06,inte:1.2},
+ 'Bande nette':{net:1,ban:1.8,neb:.6,bor:.3,flu:.05,evo:.3},
+ 'Specchio':{spec:1,rol:-62,zoom:1.15,mar:.3,flu:.06,ril:.3,filo:.4},
+ 'Mosh':{mos:.55,mosb:20,sep:16,sepv:1.5,mar:.5,ava:.35,evo:.5,flu:.12}};
+const slid={};
+let storia=[],iS=-1,fuori=1,ultC=null;/* cronologia dei casuali */
+/* prima di lasciare un casuale ne conserva i ritocchi */
+function escoC(){if(!fuori)storia[iS]=scatto();fuori=1}
+/* spunte: tolta = effetto spento ovunque (anche sull'audio) e fuori dal casuale; messa = attivo e compreso nel casuale */
+const SPU={blu:'onb',blud:'onb',mos:'onm'};
+const accendi=ks=>{for(const k of ks){if(SPU[k]&&P[k]>0)P[SPU[k]]=1;if(k[0]=='d'&&AUD.has(k)){if(P[k]==TI.blu)P.onb=1;if(P[k]==TI.mos)P.onm=1}}spunte()};
+const spunte=()=>{for(const k of['onb','onm'])$(k).checked=!!P[k]};
+const spunta=(k,v)=>{P[k]=v?1:0;if(v){if(k=='onb'&&!P.blu&&!P.blud){P.blu=6;P.blud=.6}if(k=='onm'&&!P.mos)P.mos=.4}mostra()};
+function riga(k,def){const l=document.createElement('label'),sel=Array.isArray(def[1]);l.className='r';
+ l.innerHTML='<span>'+def[0]+'</span><output></output>'+(sel?`<select id="${k}">${def[1].map((x,i)=>`<option value="${i}">${x}</option>`).join('')}</select>`:`<input type="range" id="${k}" min="${def[1]}" max="${def[2]}" step="${def[3]}">`);
+ const e=l.children[2],o=l.children[1];slid[k]=()=>{e.value=P[k];o.textContent=sel?'':+(+P[k]).toFixed(2)+(UN[k]||'')};
+ e.oninput=()=>{P[k]=+e.value;slid[k]();if(P[k]&&(k in SPU||AUD.has(k)))accendi([k]);ricorda();qualeA()};if(!sel)l.ondblclick=()=>{P[k]=DEF[k];slid[k]();ricorda()};return l}
+const righe=(id,o)=>{for(const k in o)$(id).append(riga(k,o[k]))};
+for(const g in G){const d=document.createElement('details');d.open=g=='Forma'||g=='Colore delle creste';d.id='g-'+g;d.innerHTML='<summary>'+g+'</summary>';
+ if(g=='Colore'){const w=document.createElement('div');w.className='b';w.innerHTML='<button id="inverti">Inverti colori</button>';d.append(w)}
+ for(const k in G[g])d.append(riga(k,G[g][k]));$('gruppi').append(d)}
+for(const i of[3,4,0,1,2]){const[k,n]=SRCS[i],d=document.createElement('div');d.className='src';d.innerHTML=`<div><span>${n}</span>${i>2?`<span class="ct" id="ct-${k}"></span><button class="pad" id="pad-${k}">Prova</button>`:''}</div><div class="mt" id="mt-${k}"><i></i><b></b></div>`;
+ for(const j in AS[k])d.append(riga(j,AS[k][j]));$('asl').append(d)}
+righe('gen',TESTA);righe('cal',CAL);righe('psl',PG);
+['1','2','3','4','5','6','7','8'].forEach((n,i)=>{const l=document.createElement('label'),e=document.createElement('input');l.textContent=n;e.type='color';e.id='col'+i;e.oninput=()=>{P[banco][i]=e.value;ricorda()};l.append(e);$('colori').append(l)});
+let rt;function ricorda(){clearTimeout(rt);rt=setTimeout(()=>{try{localStorage.setItem('tessuto_creste_stato',JSON.stringify(P))}catch(e){}},300)}
+function mostra(){spunte();for(const k in slid)slid[k]();P[banco].forEach((c,i)=>$('col'+i).value=c);$('ba').classList.toggle('on',banco=='col');$('bb').classList.toggle('on',banco=='colB');$('inverti').classList.toggle('on',P.inv>0);ricorda();qualeA()}
+const hex5=(a,d)=>d.map((c,i)=>Array.isArray(a)&&/^#[0-9a-f]{6}$/i.test(a[i])?a[i]:c);
+/* tutto=1 ripristina anche audio e taratura (ultimo stato) */
+function applica(o,tutto){for(const k in slid){if(FISSI.has(k)&&!tutto)continue;const v=Number.isFinite(o[k]);if(v)P[k]=o[k];else if(!AUD.has(k)&&!FISSI.has(k)&&k!='dis2')P[k]=DEF[k]}
+ P.col=hex5(o.col,DEF.col);P.colB=hex5(o.colB,DEF.colB);if(tutto)for(const k of['onb','onm'])if(k in o)P[k]=o[k]?1:0;if(!tutto||!('onb'in o))accendi(Object.keys(SPU));mostra()}
+/* le palette di Tessuto (5 tinte) stese su otto passi */
+const mixH=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-k)+parseInt(b.substr(i,2),16)*k).toString(16).padStart(2,'0')).join('');
+const T5={'Ciano e rosso':['#46f0e2','#2ab8b0','#ff2a3c','#a00c14','#000000'],'R':['#ff0000','#700000','#ff3018','#ff0000','#000000'],'G':['#00ff00','#007000','#80ff40','#00ff00','#000000'],'B':['#1030ff','#000890','#3080ff','#0040ff','#000000'],'RGB':['#00ff00','#0000ff','#ff0000','#ff0060','#000000'],'CMY':['#00ffff','#ff00ff','#ffff00','#ff0080','#000000'],
+ 'Rosso e blu':['#ff0020','#1000c0','#ff4000','#0060ff','#000000'],'Arancio e viola':['#ff5000','#4a00a0','#ffa000','#ff0060','#04000a'],'Acido':['#c8ff00','#1400a0','#ff00a0','#ff5a00','#000000'],'Magma':['#ff5a00','#5a0010','#ffc000','#ff2400','#040001'],'Abisso':['#00c8ff','#10309a','#40ffd0','#3c50ff','#00020a'],'Corallo':['#ff5028','#5a0878','#ffb400','#00aabe','#000000'],
+ 'Petrolio':['#00dc8c','#0a3c66','#ffaa00','#e600aa','#000204'],'Tossico':['#aaff00','#5a008c','#ffe600','#00c050','#000000'],'Tramonto':['#ff1478','#3000a0','#ff8200','#0050c8','#000000'],'Veleno blu':['#00aaff','#1000b0','#00ffc8','#5000c8','#000000'],'Oro e notte':['#ffaa00','#402080','#ffe080','#ff6400','#02000a'],'Giungla':['#00b482','#003c50','#ffdc00','#ff3c64','#000000']};
+const da5=c=>[c[4],mixH(c[4],c[1],.5),c[1],c[3],c[0],c[2],mixH(c[0],c[1],.45),mixH(c[1],c[4],.55)];
+const PAL={'Creste V13':DEF.col,'Notte':DEF.colB};for(const n in T5)PAL[n]=da5(T5[n]);
+PAL['Terra']=['#0c0604','#2e1208','#6a2a0c','#b85a14','#f0a030','#c87818','#803008','#381006'];PAL['Bosco']=['#020c08','#043020','#0a5a34','#3a9a30','#c8e040','#58a828','#0c6048','#042a28'];PAL['Viola e lime']=['#0a0014','#2a0050','#6000a8','#b000e0','#c8ff00','#50c820','#205070','#100830'];PAL['Ruggine e ciano']=['#040808','#003840','#0090a0','#20e0e0','#ff6020','#c02808','#601008','#180804'];
+let mieP={};try{mieP=JSON.parse(localStorage.getItem('tessuto_creste_palette')||'{}')}catch(e){}
+const tuttePal=()=>[...Object.values(PAL),...Object.values(mieP).map(c=>hex5(c,DEF.col))];
+function metti(c,b=banco){P[b]=[...c];mostra()}
+function disegnaPal(){const w=$('pals');w.textContent='';for(const[o,mia]of[[PAL,0],[mieP,1]])for(const n in o){const c=hex5(o[n],DEF.col),d=document.createElement('span'),b=document.createElement('button'),i=document.createElement('i');
+  i.style.background='linear-gradient(90deg,'+c.map((x,j)=>`${x} ${j*12.5}% ${j*12.5+12.5}%`).join()+')';b.append(i,n);b.onclick=()=>metti(c);d.append(b);
+  if(mia){const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','Elimina '+n);x.onclick=()=>{delete mieP[n];memoP();disegnaPal()};d.append(x)}w.append(d)}}
+const memoP=()=>{try{localStorage.setItem('tessuto_creste_palette',JSON.stringify(mieP));return true}catch(e){return false}};
+let iPal=0;const succ=()=>{const t=tuttePal();iPal=(iPal+1)%t.length;metti(t[iPal])};
+const mescola=()=>{const c=[...P[banco]];for(let i=7;i>0;i--){const j=Math.random()*(i+1)|0;[c[i],c[j]]=[c[j],c[i]]}metti(c)};
+const scambia=()=>{[P.col,P.colB]=[P.colB,P.col];mostra()};
+let ultInv=1;const inverti=()=>{if(P.inv){ultInv=P.inv;P.inv=0}else P.inv=ultInv;mostra()};
+const hsl=(h,s,l)=>{h=(h%360+360)%360;const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
+const palCaso=()=>{const r=(a,b)=>a+Math.random()*(b-a),h=r(0,360),k=h+r(30,190),z=h+r(140,300);return[hsl(h,.8,.045),hsl(h,.9,.15),hsl(h+r(-20,20),.85,.3),hsl(k,.95,r(.36,.48)),hsl(k+r(-15,25),1,.56),hsl(z,1,r(.55,.66)),hsl(z,.9,.38),hsl(h+r(-30,30),.85,.12)]};
+$('ba').onclick=()=>{banco='col';mostra()};$('bb').onclick=()=>{banco='colB';mostra()};$('pcaso').onclick=()=>metti(palCaso());$('pmesc').onclick=mescola;$('psucc').onclick=succ;$('pscam').onclick=scambia;$('inverti').onclick=inverti;
+$('psalva').onclick=()=>{let i=1;while(mieP['Mia '+i])i++;mieP['Mia '+i]=[...P[banco]];const ok=memoP();disegnaPal();dico(ok?'Palette salvata: Mia '+i:'Il browser non conserva i dati: salva un preset ed esportalo')};
+function lista(sel){const s=$('preset');s.textContent='';for(const[t,o]of[['Preset',FAB],['I miei',miei]]){const g=document.createElement('optgroup');g.label=t;for(const n in o){const e=document.createElement('option');e.textContent=n;e.value=(o==miei?'m:':'f:')+n;g.append(e)}if(g.children.length)s.append(g)}if(sel)s.value=sel}
+const pulito=()=>JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(P).filter(([k])=>!FISSI.has(k)))));
+const carica=v=>{escoC();applica((v[0]=='m'?miei:FAB)[v.slice(2)]||{})};
+let mt;const dico=t=>{$('msg').textContent=t;$('msg').style.opacity=1;clearTimeout(mt);mt=setTimeout(()=>$('msg').style.opacity=0,2600)};
+const memo=()=>{try{localStorage.setItem('tessuto_creste',JSON.stringify(miei));return true}catch(e){return false}};
+$('preset').onchange=e=>carica(e.target.value);
+$('salva').onclick=()=>{const n=$('nome').value.trim()||($('preset').value[0]=='m'?$('preset').value.slice(2):'Preset '+(Object.keys(miei).length+1));miei[n]=pulito();const ok=memo();lista('m:'+n);$('nome').value='';dico(ok?'Salvato: '+n:'Il browser non conserva i dati qui: usa Esporta')};
+$('canc').onclick=()=>{const v=$('preset').value;if(v[0]!='m')return dico('I preset di base non si eliminano');delete miei[v.slice(2)];memo();lista('f:Creste');carica('f:Creste')};
+function scarica(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
+$('esp').onclick=()=>scarica(new Blob([JSON.stringify({...miei,'Corrente':pulito()},null,1)],{type:'application/json'}),'tessuto_creste_preset.json');
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());let k=0;for(const n in o)if(o[n]&&typeof o[n]=='object'){miei[n]=o[n];k++}memo();lista($('preset').value);dico(k+' preset importati')}catch(x){dico('File di preset non valido')}e.target.value=''};
+/* ---------- WebGL ---------- */
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+if(!gl||!gl.getExtension('EXT_color_buffer_float')){dico('Serve un browser con WebGL2 e texture float');throw Error('webgl2')}
+const NS=256,SB=64;
+const VS=`#version 300 es
+out vec2 u;void main(){u=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(u*2.-1.,0,1);}`;
+const HD=`#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;
+float h1(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
+float h2(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+`;
+const NW=4096,NLM=24;
+const P7=[[.12,.04,.16,.07,.17,.22,.11,.17,.06,.12,.02],[.08,.22,.32,.27,.15,.25,.36,.25,.19,.28,.14],[.36,.26,.41,.38,.28,.44,.49,.39,.32,.16,.29],[.27,.39,.51,.45,.57,.61,.53,.36,.47,.33,.23],[.38,.22,.075,.29,.58,.72,.68,.59,.51,.39,.52],[.54,.68,.77,.71,.83,.88,.79,.69,.58,.63,.45],[.62,.81,.86,.92,.89,.98,.91,.85,.77,.73,.68]],MED=P7.map(p=>p.reduce((a,b)=>a+b)/11);
+/* il rumore è la stessa tabella di Creste V13 (seme 71), letta dalla scheda grafica */
+const RUM=`uniform highp sampler2D Z0;float av(int k){k&=65535;return texelFetch(Z0,ivec2(k&255,k>>8),0).r;}
+float n(vec2 p,int sx){vec2 i=floor(p),f=p-i;f*=f*(3.-2.*f);int k=int(i.x)+sx+256*int(i.y);return mix(mix(av(k),av(k+1),f.x),mix(av(k+256),av(k+257),f.x),f.y);}
+`;
+/* una riga per cresta: lungo x il profilo, dal più lontano al più vicino */
+const PRO=HD+RUM+`in vec2 u;out vec4 o;uniform sampler2D Q;uniform vec2 ux;uniform vec4 lay[${NLM}],ext[${NLM}],lv[${NLM}],on[4];uniform vec3 sem;uniform float amp,ruv,det,aff,fr,dis,ev,spe,head,liv;
+const float P7[77]=float[77](${P7.flatMap((p,i)=>p.map(x=>(x-MED[i]).toFixed(5))).join()});
+float prof(float sd,float id,float b,int bi,float U,vec4 a,float lvl){float i=floor(b),f=b-i;int j=int(i)+bi,q=int(mod(id,7.));float z;bool or=sd==71.;int r=or?0:int(sd)*37;
+ if(or){int j0=((j%11)+11)%11,j1=(j0+1)%11;z=mix(P7[q*11+j0],P7[q*11+j1],f);}
+ else{vec2 y=vec2(id+2.,mod(id,512.)*.5)+float(r);float w0=float(j),w1=w0+1.;
+  z=mix(.38*n(vec2(w0*.58+8.,y.x),0)+.18*n(vec2(w0*.22,y.y),0),.38*n(vec2(w1*.58+8.,y.x),0)+.18*n(vec2(w1*.22,y.y),0),f);}
+ float s=0.,F=8.,k=.125;int I=int(a.x);for(int o=0;o<8;o++){float v=n(vec2((U+a.y)*F,mod(id*17.+F+ev,256.)+float(r)),I<<o);s+=k*mix(v,.17-abs(v)*1.5,aff);F*=2.;k*=pow(.5,mix(1.18,.5,det));}
+ return .48+(lvl-.48)*dis+amp*(z+ruv*s);}
+float rq(int i,float r){return texelFetch(Q,ivec2(i,int(mod(head-r,${NS}.))),0).r;}
+void main(){int l=int(gl_FragCoord.y);float X=ux.x+u.x*ux.y,U=(X-.5)*fr+.5;vec4 a=lay[l],e=ext[l];float b=U*10.+.08*sin(U*37.+e.y+e.x)+e.w;
+ float h=prof(sem.y,e.x,b,int(e.z),U,a,sem.y==71.?lv[l].x:lv[l].y);if(sem.z<1.)h=mix(prof(sem.x,e.x,b,int(e.z),U,a,sem.x==71.?lv[l].x:lv[l].y),h,sem.z);
+ h+=lv[l].z;
+ if(spe>0.){float x=clamp(abs(X-.5)*1.7,0.,1.)*${SB-1}.,r=clamp((liv-a.w)*9.,0.,${NS-2}.);int i=int(x);h-=spe*.16*mix(rq(i,r),rq(min(i+1,${SB-1}),r),smoothstep(0.,1.,fract(x)))*(.5+.5*a.w/liv);}
+ for(int i=0;i<4;i++)if(on[i].w>0.){float d=abs(X-.5-on[i].x*.35)-on[i].z*.85+(liv-a.w)*.03;h-=on[i].w*.11*exp(-d*d*180.)*exp(-on[i].z*1.4)*smoothstep(0.,.08,on[i].z);}
+ o=vec4(h,0,0,1);}`;
+const CRE=HD+RUM+`in vec2 u;out vec4 o;uniform sampler2D H;uniform vec2 ux,pan;uniform vec4 vw,lay[${NLM}],lv[${NLM}];uniform vec3 C[8];uniform int NL;
+uniform float liv,t,bor,ban,sta,gra0,ondc,neb,net,ril,laz,filo,filos,omb,gra,gdm,gst,lin,ldir,lnn,lsp,inte,ev;
+vec3 ramp(float q){q=fract(q)*8.;float j=floor(q),b=q-j;b=mix(b*.4+.6*b*b*(3.-2.*b),smoothstep(.5-fwidth(q)*.7-.01,.5+fwidth(q)*.7+.01,b),net);return mix(C[int(j)],C[(int(j)+1)%8],b);}
+float riga(float c){float f=fwidth(c),d=abs(fract(c)-.5),h=lsp*.5;return mix(smoothstep(h+f*.75,h-f*.75,d),lsp,smoothstep(.4,1.1,f));}
+float hh(int l,float x){float i=floor(x);return mix(texelFetch(H,ivec2(int(i),l),0).r,texelFetch(H,ivec2(int(i)+1,l),0).r,x-i);}
+void main(){vec2 p=(u-.5)*vec2(vw.x,1.);p=mat2(vw.z,vw.w,-vw.w,vw.z)*p/vw.y+pan;float X=p.x/1.77778+.5,Y=.5-p.y,x=clamp((X-ux.x)/ux.y*${NW}.-.5,0.,${NW-2}.),e=max(3.,.011/ux.y*${NW}.),r=0.,D=Y+.3,sl=0.,sh=0.,md=0.;int top=-1;
+ float aa=1./(vw.y*float(textureSize(H,0).x));
+ for(int l=0;l<NL;l++){float h=hh(l,x),rk=lay[l].w,d=Y-h,w=.0012/vw.y+(.0048+.008*max(0.,6.-rk*7./liv))*bor,s=smoothstep(0.,1.,.5+d/w)*lv[l].w;
+  sh=mix(min(1.,sh+exp(min(d,0.)*16.)*.8),0.,s);r=mix(r,(rk+1.)*7./liv,s);md=mix(md,1.,s);
+  if(s>.5){D=max(d,0.);top=l;}}
+ if(top>=0&&(ril>0.||gra>0.))sl=(hh(top,min(x+e,${NW-2}.))-hh(top,max(x-e,0.)))/(2.*e*ux.y/${NW}.*1.77778);
+ float m=n(vec2(X*5.,Y*5.+ev*2.),0)+.46*n(vec2(X*12.,Y*15.+ev*3.),0)+.21*n(vec2(X*26.,Y*31.+ev*4.),0)+.095*n(vec2(X*62.,Y*72.+ev*5.),0)+.04*n(vec2(X*140.,Y*153.+ev*6.),0);
+ float ph=t*6.28318,q=.073*r*sta+.45*Y*gra0+.054*sin(6.*X+2.*Y)+neb*.045*m+(.036*sin(ph)+.01526*sin(ph+Y*6.48)+neb*.1038*m*sin(ph))*ondc;q*=ban;float qc=q;q+=t;
+ vec3 c=ramp(q);
+ if(gra>0.&&top>=0){float S=8.*max(1.,floor(24./gdm+.5)),U=X+lay[top].y+sl*D*.25;int I=int(lay[top].x)*int(S/8.);float k=n(vec2(U*S,D*S*1.8/gst+float(top)*7.),I)+.6*n(vec2(U*S*2.,D*S*4./gst+float(top)*11.),I*2)+.35*n(vec2(U*S*4.,D*S*8./gst),I*4);c*=max(0.,1.+gra*2.2*k*exp(-D*2.5));}
+ if(ril>0.&&top>=0){float a=laz*.01745,nl=dot(normalize(vec2(sl*.9,1.)),vec2(sin(a),cos(a)));c*=mix(1.,.22+1.5*nl*nl*step(0.,nl),ril*(.35+.65*exp(-D*5.)));}
+ c*=1.-omb*.85*sh;
+ if(lin>0.){float k=ldir<.5?riga(qc*lnn*1.6):ldir<1.5?riga(D*lnn*4.):riga(X*lnn*6.);c*=mix(1.,k*1.25,lin);}
+ if(filo>0.&&top>=0)c+=(ramp(q+.1)*1.5+C[5]*.4)*filo*exp(-D*330./filos);
+ o=vec4(c*inte,1.+2.*(1.-clamp(r/7.,0.,1.)));}`;
+const FS={
+spe:`uniform sampler2D A;uniform float mo;void main(){vec2 v=u;if(mo==1.||mo==3.)v.x=.5+abs(v.x-.5);if(mo==2.||mo==3.)v.y=.5+abs(v.y-.5);o=texture(A,v);}`,
+blu:`uniform sampler2D A,D;uniform vec2 res;uniform float r0,rd,fu,tp,an,px,gi;
+ float cr(float z){return min(r0+rd*min(abs(1.-fu/z),1.6),90.*px);}
+ void main(){float R=cr(texture(D,u).a);vec3 c=texture(A,u).rgb;if(R<.4){o=vec4(c,1);return;}vec3 s=min(c,6.);float w=1.;
+  for(int i=1;i<=44;i++){float t=sqrt(float(i)/44.),a=float(i)*2.39996+gi;vec2 q=tp<.5?vec2(cos(a),sin(a))*t*R:tp<1.5?vec2(cos(an),sin(an))*(float(i)-22.5)/22.*R:(u-.5)*res*(float(i)-22.5)/22.*R*.0035/px;
+   vec2 v=u+q/res;float k=tp>.5?1.:smoothstep(-1.,1.,cr(texture(D,v).a)-t*R+R*.35)+.02;s+=min(texture(A,v).rgb,6.)*k;w+=k;}o=vec4(s/w,1);}`,
+scia:`uniform sampler2D A,B;uniform vec2 res;uniform float dec,zo,ro,asp,mos,mosb,sl;void main(){vec2 p=(u-.5)*vec2(asp,1.);p=mat2(cos(ro),sin(ro),-sin(ro),cos(ro))*p/zo;p=p/vec2(asp,1.)+.5;vec3 c=texture(A,u).rgb,q=texture(B,p).rgb*step(abs(p.x-.5),.5)*step(abs(p.y-.5),.5);
+ if(mos>0.){vec2 b=floor(gl_FragCoord.xy/mosb),z=floor(b/vec2(9,4));float s=floor(sl*.7+h2(z)*7.),k=.75*h2(z+s*3.1)+.25*h2(b+s);if(k<mos*.8){vec2 mv=vec2(h2(z+s+5.)-.5,(h2(z+s+9.)-.5)*.35);c=max(mix(c,texture(B,u+mv*mosb*.35/res).rgb,.955),c*.35);}}
+ o=vec4(max(c,q*dec-.0008),1);}`,
+/* rosso da una parte, blu dall'altra: lo scarto cambia lungo l'immagine come nel video */
+sep:`uniform sampler2D A;uniform vec2 d;uniform float ir,tt,sf;float n(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
+ void main(){float k=max(0.,1.+ir*(1.9*pow(n(u*vec2(3.2,4.)+tt),3.)-.6));vec2 e=d*k;vec3 c=vec3(0);for(int i=0;i<9;i++){float t=float(i)/8.;c.r+=min(texture(A,u-e*mix(.5,mix(.15,1.,t),sf)).r,6.);c.g+=min(texture(A,u-e*mix(.05,mix(-.45,.65,t),sf)).g,6.);c.b+=min(texture(A,u+e*mix(.5,mix(.15,1.,t),sf)).b,6.);}o=vec4(c/9.,1);}`,
+giu:`uniform sampler2D A;uniform vec2 d;void main(){vec3 c=vec3(0);for(int y=0;y<2;y++)for(int x=0;x<2;x++)c+=min(texture(A,u+(vec2(x,y)-.5)*d*2.).rgb,4.);o=vec4(c*.25,1);}`,
+blur:`uniform sampler2D A;uniform vec2 d;void main(){vec3 c=vec3(0);float w=0.;for(int i=-8;i<=8;i++){float g=exp(-float(i*i)/22.);c+=g*texture(A,u+d*float(i)).rgb;w+=g;}o=vec4(c/w,1);}`,
+show:`uniform sampler2D A,B,D;uniform float bag,nucleo,sat,con,lum,tin,sd,im,iq;uniform vec3 fondo;
+ vec3 inverti(vec3 c){if(iq<=0.)return c;c=clamp(c,0.,1.);float a=max(c.r,max(c.g,c.b)),b=min(c.r,min(c.g,c.b));vec3 n=im<1.5?1.-c:im<2.5?a+b-c:1.-a-b+c;
+  float w=min(n.r,min(n.g,n.b));if(im<1.5||im>2.5)n-=w*.75*smoothstep(.12,.6,w);return mix(c,n,iq);}
+ vec3 hue(vec3 c,float a){vec3 k=vec3(.57735);return c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a));}
+ void main(){vec3 c=texture(A,u).rgb+bag*(texture(B,u).rgb*1.1+texture(D,u).rgb*1.3);float m=max(c.r,max(c.g,c.b)),k=m<.88?m:.88+.12*(1.-exp(-(m-.88)/.12));
+  c=m>0.?c/m*k:c;c=mix(c,vec3(k),nucleo*(1.-exp(-max(m-1.,0.)*.5)));c=c+fondo*(1.-k);
+  c=max(hue(c,tin),0.);float y=dot(c,vec3(.3,.59,.11));c=max(mix(vec3(y),c,sat),0.);c=pow(c,vec3(con))*lum;c=inverti(c);
+  m=max(c.r,max(c.g,c.b));if(m>1.)c/=m;o=vec4(c+(h1(dot(gl_FragCoord.xy,vec2(1.37,113.7))+sd)-.5)/255.,1);}`};
+function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h)+s.slice(90,300));gl.attachShader(p,h)}
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const U={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i);U[a.name.replace('[0]','')]=[gl.getUniformLocation(p,a.name),a.type]}return{p,U}}
+const PR={pro:prog(VS,PRO),cre:prog(VS,CRE)};for(const k in FS)PR[k]=prog(VS,HD+'in vec2 u;out vec4 o;\n'+FS[k]);
+gl.bindVertexArray(gl.createVertexArray());
+function usa(k,u){const{p,U}=PR[k];gl.useProgram(p);let n=0;for(const a in u){if(!U[a])continue;const[l,t]=U[a],v=u[a];
+ if(t==gl.SAMPLER_2D){gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,v.t);gl.uniform1i(l,n++)}else if(t==gl.FLOAT)gl.uniform1f(l,v);else if(t==gl.FLOAT_VEC2)gl.uniform2fv(l,v);else if(t==gl.FLOAT_MAT2)gl.uniformMatrix2fv(l,false,v);else if(t==gl.FLOAT_VEC4)gl.uniform4fv(l,v);else if(t==gl.FLOAT_MAT3)gl.uniformMatrix3fv(l,false,v);else if(t==gl.INT)gl.uniform1i(l,v);else gl.uniform3fv(l,v)}}
+function su(d){gl.bindFramebuffer(gl.FRAMEBUFFER,d?d.f:null);gl.viewport(0,0,d?d.w:cv.width,d?d.h:cv.height)}
+const pieno=(k,d,u)=>{su(d);usa(k,u);gl.drawArrays(gl.TRIANGLES,0,3)};
+function tex(w,h,fmt,filt=gl.LINEAR){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,fmt,w,h);
+ for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,filt],[gl.TEXTURE_MAG_FILTER,filt],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);return{t,w,h}}
+function fbo(ts,prof){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);ts.forEach((x,i)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,x.t,0));gl.drawBuffers(ts.map((_,i)=>gl.COLOR_ATTACHMENT0+i));
+ const r={f,t:ts[0].t,w:ts[0].w,h:ts[0].h,ts};if(prof){r.r=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,r.r);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,r.w,r.h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,r.r)}
+ gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return r}
+const HF=fbo([tex(NW,NLM,gl.RGBA32F,gl.NEAREST)]),QT=tex(SB,NS,gl.R32F,gl.NEAREST),spettro=new Float32Array(SB),ZT=tex(256,256,gl.R32F,gl.NEAREST);
+{let s=71;const a=Float32Array.from({length:65536},()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296-.5));gl.bindTexture(gl.TEXTURE_2D,ZT.t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,256,256,gl.RED,gl.FLOAT,a)}
+let T={},qual=1;
+function alloca(){for(const k in T){const x=T[k];gl.deleteTexture(x.t);gl.deleteFramebuffer(x.f);if(x.r)gl.deleteRenderbuffer(x.r)}
+ const w=Math.round(cv.width*qual),h=Math.round(cv.height*qual),m=(n,d)=>fbo([tex(Math.max(4,w/n|0),Math.max(4,h/n|0),gl.RGBA16F)],d);T={s:m(1,1),a:m(1),b:m(1),c:m(1),d:m(1),e:m(1),g:m(4),g1:m(4),l:m(16),l1:m(16)};memoria=0}
+let memoria=0;
+let aq=0;function misura(){const o=$('out').value;let w,h;if(o=='0'){const d=Math.min(devicePixelRatio||1,2);w=Math.max(64,innerWidth*d|0);h=Math.max(64,innerHeight*d|0)}else[w,h]=o.split('x').map(Number);
+ if(cv.width!=w||cv.height!=h||aq!=qual){cv.width=w;cv.height=h;aq=qual;alloca()}
+ const r=Math.min(innerWidth/w,innerHeight/h);cv.style.width=w*r+'px';cv.style.height=h*r+'px'}
+/* ---------- stato ---------- */
+const LISCI=[];for(const g of Object.values(G))for(const k in g)if(!Array.isArray(g[k][1])&&!['morf','nsvg','seme'].includes(k))LISCI.push(k);
+const Z={};/* valori mostrati: inseguono i cursori */
+let ev=0,fl=0,Mc=0,Me=0,gt=0,or=0,tcam=0,testa=0,fr0=0,onde=[],sA=71,sDa=71,sm=1,sAcc=.016;const scarti=new Map();
+const mm=k=>M[TI[k]],R1=Math.PI/180,mod=(a,b)=>((a%b)+b)%b;
+function semina(){for(const k of LISCI)Z[k]=P[k];ev=fl=Mc=tcam=0;Me=P.mar?1:0;or=0;scarti.clear();onde=[];memoria=0}
+function insegui(s){const k=1-Math.exp(-s*5);for(const x of LISCI)Z[x]+=(P[x]-Z[x])*k;
+ if(P.seme!=sA){sDa=sm<.5?sDa:sA;sA=P.seme;sm=P.morf<.05?1:0}sm=Math.min(1,sm+s/Math.max(P.morf,.05))}
+/* le creste in vista, dalla più lontana: posto in fila, scarto laterale, quota */
+function fila(){const n=Z.liv,f=Math.floor(Mc),x=Mc-f,NL=Math.min(NLM,Math.ceil(n*1.35)+4),r=[];for(let l=-1;l<NL-1;l++)r.push({id:l-f,rk:l+x,al:l<0?x:1});return r}
+const quota=t=>t<0?MED[0]+t*.116:t>=6?MED[6]+(t-6)*.116:MED[t|0]+(MED[(t|0)+1]-MED[t|0])*(t%1);
+function avanza(s){s=Math.min(s,.05);insegui(s);sAcc=s;s*=P.speed;const v=1+mm('vel')*3;tcam+=s;ev=(ev+(Z.evo*.5*v)*s)%256;fl=mod(fl+(Z.flu*v+mm('flu')*.9)*s,1);
+ const m=(Z.mar*.5*v+mm('mar')*2.2)*s;Mc+=m;if(m)Me=Math.min(1,Me+Math.abs(m)*2+s*.5);
+ const vivi=new Set();for(const c of fila()){vivi.add(c.id);scarti.set(c.id,(scarti.get(c.id)||0)+Z.ava*.12*v*s*(1+Z.par*(2*Math.min(1,c.rk/Z.liv)-1)*.8))}
+ for(const k of scarti.keys())if(!vivi.has(k))scarti.delete(k);
+ for(const o of onde)o[2]+=s;onde=onde.filter(o=>o[2]<3.5);
+ fr0+=s*40;gl.activeTexture(gl.TEXTURE0);while(fr0>=1){fr0--;testa=(testa+1)%NS;gl.bindTexture(gl.TEXTURE_2D,QT.t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,testa,SB,1,gl.RED,gl.FLOAT,spettro)}
+ gt=(gt+P.giro*s)%360;or=(or+(Z.gir+mm('rot')*90)*s)%360}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);let Cn=null,tC=0;
+function colori(){const m=Math.min(1,P.mix+mm('mix')),a=P.col.flatMap(rgb),b=P.colB.flatMap(rgb),n=performance.now(),k=!Cn||P.dis2<.05?1:1-Math.exp(-(n-tC)/1000/P.dis2*3);tC=n;Cn=Cn||[a,b];
+ [a,b].forEach((q,j)=>Cn[j]=q.map((x,i)=>Cn[j][i]+(x-Cn[j][i])*k));return Cn[0].map((x,i)=>x+(Cn[1][i]-x)*m)}
+function vista(){const w=Z.vaga,asp=cv.width/cv.height,z=Z.zoom*(1+w*.12*(1+Math.sin(tcam*.17)))*(1+mm('zoom')*.35),a=(Z.rol+or+w*8*Math.sin(tcam*.13))*R1,q=mm('scossa')*.03,c=Math.cos(a),s=Math.sin(a),
+ pan=[Z.px+w*.12*Math.sin(tcam*.21)+(Math.random()-.5)*q,Z.py+w*.07*Math.sin(tcam*.16+2)+(Math.random()-.5)*q];let x0=9,x1=-9;
+ for(const[i,j]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const x=i*asp/2,y=j/2,X=((c*x-s*y)/z+pan[0])/1.77778+.5;x0=Math.min(x0,X);x1=Math.max(x1,X)}
+ return{asp,z,c,s,pan,ux:[x0-.02,x1-x0+.04]}}
+/* il profilo si legge anche per l'SVG */
+function profili(){const b=vista(),F=fila(),lay=[],ext=[],lv=[],on=[];for(let i=0;i<4;i++)on.push(...(onde[onde.length-1-i]||[0,0,0,0]));
+ for(let i=0;i<NLM;i++){const c=F[i];if(!c){lay.push(0,0,0,99);ext.push(0,0,0,0);lv.push(9,9,9,0);continue}
+  const o=scarti.get(c.id)||0,I=Math.floor(o*8),B=Math.floor(o*10),id=mod(c.id,3584),t=c.rk*7/Z.liv;
+  lay.push(mod(I,8192),o-I/8,0,c.rk);ext.push(id,mod(o*37,Math.PI*2),mod(B,110000),o*10-B);
+  /* oltre il numero scelto le creste restano sotto l'inquadratura finché non si avanza */
+  lv.push(quota(t),.12+t*.116,Math.max(0,Math.min(1,c.rk-(Z.liv-1)))*(1-Me)*1.4,c.al)}
+ b.lay=lay;b.lv=lv;b.NL=F.length;b.F=F;
+ pieno('pro',HF,{Z0:ZT,Q:QT,ux:b.ux,lay,ext,lv,on,sem:[sDa,sA,sm*sm*(3-2*sm)],amp:Z.amp*(1+mm('amp')*.9),ruv:Z.ruv*(1+mm('ruv')*2),det:Z.det,aff:Z.aff,fr:Z.fr,dis:Z.dis,ev,spe:SRCS.some(([k])=>P['d'+k]==TI.spe)?1:0,head:testa,liv:Z.liv});return b}
+function disegna(){const C=colori(),b=profili();
+ pieno('cre',T.s,{H:HF,Z0:ZT,ux:b.ux,pan:b.pan,vw:[b.asp,b.z,b.c,b.s],lay:b.lay,lv:b.lv,NL:b.NL,C,liv:Z.liv,t:fl+Z.fase,ev,bor:Z.bor,ban:Z.ban,sta:Z.sta*(1+mm('ban')*1.2),gra0:Z.gra0,ondc:Z.ondc,neb:Z.neb+mm('neb')*2,net:Z.net,ril:Z.ril,laz:Z.laz,filo:Z.filo+mm('filo')*1.6,filos:Z.filos,omb:Z.omb,gra:Z.gra+mm('gra')*1.2,gdm:P.gdm,gst:Z.gst,lin:Math.min(1,Z.lin+mm('lin')),ldir:P.ldir,lnn:Z.lnn,lsp:Z.lsp,inte:Z.inte*(1+mm('inte')*.8)});
+ return finale(b,C,1+2*Z.bluf,[0,0,0])}
+/* catena finale comune: specchio, blur, scia e mosh, separazione, bagliore, colore */
+function finale(b,C,fu,fondo){let src=T.s;if(P.spec){pieno('spe',T.b,{A:src,mo:P.spec});[T.s,T.b]=[T.b,T.s];src=T.s}
+ const sc=Math.min(.985,Z.scia+mm('scia')*.6),mo=P.onm?Math.min(1,Z.mos+mm('mos')):0,px=Math.min(T.s.w,T.s.h)/1080,r0=P.onb?(Z.blu+mm('blu')*28)*px:0,rd=P.onb&&!b.fuoco?Z.blud*22*px:0;
+ if(r0+rd>.3){const u={D:T.s,res:[T.s.w,T.s.h],fu,tp:P.blut,an:-Z.blua*R1,px};pieno('blu',T.d,{...u,A:T.s,r0,rd,gi:0});pieno('blu',T.e,{...u,A:T.d,r0:r0*.4,rd:rd*.4,gi:1.3});src=T.e}
+ if(sc>.01||mo>.01){const k=fermo?0:sAcc*60;if(k||!memoria){pieno('scia',T.b,{A:src,B:T.a,res:[T.s.w,T.s.h],dec:memoria&&sc>.01?Math.pow(sc,k):0,zo:Math.pow(Z.sciaz,k),ro:Z.sciar*R1*k,asp:b.asp,mos:memoria?mo:0,mosb:Math.max(2,Z.mosb*px),sl:tcam*2});[T.a,T.b]=[T.b,T.a];memoria=1}src=T.a}else memoria=0;
+ const se=(Z.sep+mm('sep')*28)*px;if(se>.05){const a=Z.sepa*R1;pieno('sep',T.c,{A:src,d:[Math.cos(a)*se/T.s.w,Math.sin(a)*se/T.s.h],ir:Z.sepv,sf:P.onb?Z.sfu:0,tt:tcam*.11});src=T.c}
+ const bag=Z.bag+mm('bag');if(bag>.01){pieno('giu',T.g,{A:src,d:[1/src.w,1/src.h]});pieno('blur',T.g1,{A:T.g,d:[1/T.g.w,0]});pieno('blur',T.g,{A:T.g1,d:[0,1/T.g.h]});pieno('giu',T.l,{A:T.g,d:[1/T.g.w,1/T.g.h]});pieno('blur',T.l1,{A:T.l,d:[1/T.l.w,0]});pieno('blur',T.l,{A:T.l1,d:[0,1/T.l.h]})}
+ const q0=P.inv?P.invq:0;pieno('show',null,{A:src,B:T.g,D:T.l,bag:bag>.01?bag:0,nucleo:Z.nucleo,sat:Z.sat,con:Z.contr,lum:Z.lum,tin:(P.tinta+gt+mm('tinta')*120)*R1,sd:Math.random()*99,im:P.inv||ultInv,iq:q0+(1-2*q0)*Math.min(1,mm('inv')),fondo});return b}
+/* con lo specchio si tiene la metà buona e la si ripete */
+const specchia=(W,H,s)=>{const m=P.spec,u=t=>`<g transform="${t}">\n${s}</g>\n`;return s+(m==1||m==3?u(`translate(${W} 0) scale(-1 1)`):'')+(m>1?u(`translate(0 ${H}) scale(1 -1)`):'')+(m==3?u(`translate(${W} ${H}) scale(-1 -1)`):'')};
+const dentro=(x,y,W,H)=>x>=(P.spec==1||P.spec==3?W/2:0)&&x<=W&&y>=0&&y<=(P.spec>1?H/2:H);
+const testaSvg=(W,H,w)=>`<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="none" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">\n`;
+/* ---------- SVG: ogni cresta un livello, con le parti nascoste già tolte ---------- */
+function svg(){const b=disegna(),W=cv.width,H=cv.height,a=new Float32Array(NW*NLM*4),K=1800,N=P.nsvg;gl.bindFramebuffer(gl.FRAMEBUFFER,HF.f);gl.readPixels(0,0,NW,NLM,gl.RGBA,gl.FLOAT,a);
+ const h=(l,X)=>{const x=Math.max(0,Math.min(NW-2,(X-b.ux[0])/b.ux[1]*NW-.5)),i=x|0;return a[(l*NW+i)*4]+(a[(l*NW+i+1)*4]-a[(l*NW+i)*4])*(x-i)};let s='',n=0;
+ for(let l=0;l<b.NL;l++){if(b.F[l].al<.5)continue;const d=[];for(let k=0;k<=N;k++){let cur=[];const chiudi=()=>{if(cur.length>1)d.push('M'+cur.join('L'));cur=[]};
+   for(let i=0;i<=K;i++){const X=b.ux[0]+b.ux[1]*i/K,Y=h(l,X)+k*.011*(1+k*.05);let v=1;for(let j=l+1;j<b.NL&&v;j++)if(h(j,X)<Y)v=0;
+    const p=((X-.5)*1.77778-b.pan[0])*b.z,q=(.5-Y-b.pan[1])*b.z,sx=W/2+(b.c*p+b.s*q)*H,sy=H/2-(-b.s*p+b.c*q)*H;if(v&&dentro(sx,sy,W,H))cur.push(sx.toFixed(1)+' '+sy.toFixed(1));else chiudi()}chiudi()}
+  if(d.length){n++;s+=`<g id="cresta-${n}" inkscape:groupmode="layer" inkscape:label="Cresta ${n}" stroke="${P.col[2+n%5]}">\n${d.map(x=>`<path d="${x}"/>`).join('\n')}\n</g>\n`}}
+ return testaSvg(W,H,(Math.min(W,H)/1080*1.3).toFixed(2))+specchia(W,H,s)+'</svg>'}
+
+/* ---------- audio: analisi della v7 ---------- */
+const E={bass:0,mid:0,high:0,kick:0,snare:0},M=TGT.map(()=>0);
+let fa,fd,ac,inp,srcN,stream,el,F={},buf,cutK='';
+// ogni banda ha i suoi filtri e il suo misuratore nel dominio del tempo: ritardo minimo
+function setup(){ac=ac||new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});ac.resume();if(inp)return;
+ inp=ac.createGain();buf=new Float32Array(1024);
+ const chain=(k,fs)=>{let n=inp;const f=fs.map(([t,q])=>{const b=ac.createBiquadFilter();b.type=t;b.Q.value=q;n.connect(b);return n=b});const a=ac.createAnalyser();a.fftSize=1024;n.connect(a);F[k]={f,a}};
+ chain('bass',[['lowpass',.7],['lowpass',.7]]);chain('mid',[['highpass',.7],['lowpass',.7]]);chain('high',[['highpass',.7],['highpass',.7]]);
+ chain('kick',[['bandpass',1],['lowpass',.7]]);chain('noise',[['highpass',.7],['highpass',.7],['lowpass',.7]]);chain('body',[['bandpass',1.2]]);fa=ac.createAnalyser();fa.fftSize=2048;fa.smoothingTimeConstant=.55;inp.connect(fa);tune()}
+function tune(){if(!inp)return;const k=[P.flo,P.fhi,P.fkick,P.fsn].join();if(k===cutK)return;cutK=k;
+ const s=(n,...h)=>h.forEach((x,i)=>F[n].f[i].frequency.value=x);
+ s('bass',P.flo,P.flo);s('mid',P.flo,P.fhi);s('high',P.fhi,P.fhi);s('kick',P.fkick,P.fkick*1.7);s('noise',P.fsn,P.fsn,9000);s('body',200)}
+function stopA(){if(srcN)srcN.disconnect();srcN=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(el){el.pause();URL.revokeObjectURL(el.src)}el=null;for(const k in pk)pk[k]=.02;$('mic').classList.remove('on');$('af').classList.remove('on')}
+async function mic(id){setup();
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  stopA();stream=s;srcN=ac.createMediaStreamSource(s);srcN.connect(inp);$('mic').classList.add('on');dico('Ingresso audio attivo');
+  const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='audioinput'),cur=s.getAudioTracks()[0].getSettings().deviceId;
+  $('dev').replaceChildren(...d.map(x=>new Option(x.label||'Ingresso',x.deviceId,false,x.deviceId===cur)));$('dev').hidden=d.length<2;
+ }catch(e){dico('Ingresso audio non disponibile: controlla il permesso del microfono nel browser.')}}
+// RMS degli ultimi n campioni della banda
+const rms=(k,n)=>{F[k].a.getFloatTimeDomainData(buf);let s=0;for(let i=1024-n;i<1024;i++)s+=buf[i]*buf[i];return Math.sqrt(s/n)};
+// picco su 23 ms: sale subito e non ondeggia sulle note basse tenute
+const topV=k=>{F[k].a.getFloatTimeDomainData(buf);let m=0;for(const x of buf)m=Math.max(m,Math.abs(x));return m};
+const pk={bass:.02,mid:.02,high:.02},lev={bass:0,mid:0,high:0,kick:0,snare:0};
+const dB=x=>20*Math.log10(x+1e-6);
+// rilevatore d'attacco: salita rapida in dB rispetto agli ultimi ~70 ms, vicino al picco recente, con tempo morto
+const det=()=>({h:[],top:-60,last:-1e9});
+const DT={kick:det(),noise:det(),body:det()};
+function rise(d,L,now,ms){d.h=d.h.filter(x=>now-x[0]<75);const lo=d.h.length?Math.min(...d.h.map(x=>x[1])):L;d.h.push([now,L]);d.top=Math.max(L,d.top-ms*.004);return L-lo}
+const cnt={kick:0,snare:0},hits=[];let todo=null;
+function hit(k,vel=1){E[k]=Math.max(E[k],vel);cnt[k]++;hits.push([k,performance.now()]);if(hits.length>400)hits.shift();
+ if(P['d'+k]==TI.onda){const q=()=>(Math.random()-.5)*2.4;onde.push([q(),q(),0,vel*P['a'+k]*1.3]);if(onde.length>8)onde.shift()}
+ if(P['c'+k]&&cnt[k]%P['n'+k]===0)todo=P['c'+k];
+ {const p=$('pad-'+k);p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),90)}}
+function listen(dt){
+ const ms=dt*1000/60,now=performance.now(),v={bass:0,mid:0,high:0};
+ for(const k of['kick','snare'])E[k]*=Math.exp(-ms/P['r'+k]*2.3);
+ if(srcN){tune();const G=P.gain;
+  for(const k in v){const x=rms(k,k==='bass'?1024:512)*G;pk[k]=Math.max(.012,x,pk[k]*Math.exp(-ms/9000));
+   const y=Math.min(1,P.auto?x/pk[k]:x*(k==='high'?9:4));lev[k]=y;v[k]=y>P.gate?Math.pow((y-P.gate)/(1-P.gate),1.5):0}
+  const floor=-62+P.gate*50,thr=s=>17-14*s,near=s=>5+11*s;
+  const K=dB(topV('kick')*G)-3,kr=rise(DT.kick,K,now,ms);lev.kick=Math.max(0,Math.min(1,kr/24));
+  if(kr>thr(P.skick)&&K>floor&&K>DT.kick.top-near(P.skick)&&now-DT.kick.last>130){DT.kick.last=now;DT.kick.h=[[now,K]];hit('kick',Math.max(.5,Math.min(1,1+(K-DT.kick.top)/20)))}
+  const N=dB(rms('noise',384)*G),nr=rise(DT.noise,N,now,ms),Bd=dB(rms('body',512)*G),br=rise(DT.body,Bd,now,ms);lev.snare=Math.max(0,Math.min(1,nr/24));
+  // snare = rumore + corpo insieme: il charleston ha solo il rumore
+  if(br>thr(P.ssnare)*.45)DT.body.last=now;
+  const D=DT.noise;
+  if(nr>thr(P.ssnare)&&N>floor-6&&N>D.top-near(P.ssnare)*.8&&now-DT.body.last<45&&Bd>DT.body.top-near(P.ssnare)-3&&now-D.last>130&&!D.c)D.c=[now,N,Bd];
+  // conferma dopo ~20 ms: il click di un kick si e' gia' spento, lo snare no
+  if(D.c){D.c[1]=Math.max(D.c[1],N);if(now-D.c[0]>=18){const c=D.c;D.c=null;const tail=dB(rms('noise',256)*G);
+   if(tail>c[1]-(5+5*P.ssnare)){D.last=now;D.h=[[now,N]];hit('snare',Math.max(.5,Math.min(1,1+(c[1]-D.top)/20)))}}}
+ }else for(const k in lev)lev[k]=0;
+ for(const k in v)E[k]+=(v[k]-E[k])*(1-Math.exp(-ms/(v[k]>E[k]?P.att:P.rel)));
+ M.fill(0);for(const[k]of SRCS)if(P['d'+k])M[P['d'+k]]+=E[k]*P['a'+k]*(P['a'+k]>.5?1+(P['a'+k]-.5):1);
+ for(let i=0;i<M.length;i++)M[i]=Math.min(2,M[i]);
+ if(!document.body.classList.contains('nudo'))for(const[k]of SRCS){const m=$('mt-'+k);m.children[0].style.transform=`scaleX(${lev[k]})`;m.children[1].style.left=(k==='kick'||k==='snare'?(17-14*P['s'+k])/24:P.gate)*100+'%';if(cnt[k]!==undefined)$('ct-'+k).textContent=P['c'+k]?cnt[k]%P['n'+k]+' / '+P['n'+k]:''}}
+for(const k of['kick','snare'])$('pad-'+k).onclick=()=>hit(k);
+$('mic').onclick=()=>stream?stopA():mic();$('dev').onchange=e=>mic(e.target.value);
+$('af').onclick=()=>el?stopA():$('fi').click();
+$('fi').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;setup();stopA();el=new Audio(URL.createObjectURL(f));el.loop=true;srcN=ac.createMediaElementSource(el);srcN.connect(inp);srcN.connect(ac.destination);
+ el.play().then(()=>{$('af').classList.add('on');dico(f.name)},()=>{stopA();dico('Il browser non riesce a leggere questo file audio')})};
+/* spettro logaritmico 40 Hz - 12 kHz: entra da vicino e scorre verso il fondo */
+let pSp=.2;function leggiSpettro(){const q=mm('spe');if(!srcN||!fa||q<=0){spettro.fill(0);return}fd=fd||new Uint8Array(fa.frequencyBinCount);fa.getByteFrequencyData(fd);const hz=ac.sampleRate/fa.fftSize;let mx=0;
+ for(let i=0;i<SB;i++){const a=40*Math.pow(300,i/SB)/hz,b=40*Math.pow(300,(i+1)/SB)/hz;let m=0;for(let j=Math.floor(a);j<=Math.min(fd.length-1,Math.ceil(b));j++)m=Math.max(m,fd[j]/255);mx=Math.max(mx,m);spettro[i]=m}
+ pSp=Math.max(.2,mx,pSp*.998);for(let i=0;i<SB;i++){const x=spettro[i]/pSp;spettro[i]=x*x*Math.min(1.4,q*1.8)}
+ for(let g=0;g<2;g++){let p=spettro[0];for(let i=0;i<SB;i++){const x=spettro[i];spettro[i]=(p+2*x+spettro[Math.min(SB-1,i+1)])/4;p=x}}}
+let iPre=0;const prossimo=()=>{const o=[...$('preset').options];iPre=($('preset').selectedIndex+1)%o.length;$('preset').value=o[iPre].value;carica(o[iPre].value)};
+const succF=()=>{escoC();P.seme=Math.random()*1000|0;mostra()};
+const taglio=()=>{const r=(a,b)=>a+Math.random()*(b-a);P.zoom=+r(.8,2.6).toFixed(2);P.px=+r(-.5,.5).toFixed(2);P.py=+r(-.25,.25).toFixed(2);P.rol=Math.round(Math.random()<.5?r(-20,20):r(-90,90));for(const k of['zoom','px','py','rol'])Z[k]=P[k];or=0;mostra()};
+function comando(a){if(a==1)semina();if(a==2||a==5)caso(a==5);if(a==3)succ();if(a==4)prossimo();if(a==6)inverti();if(a==7)scambia();if(a==8)succF();if(a==9)taglio();if(a==10)casoF()}
+/* ---------- ciclo ---------- */
+let fermo=false,ult=0,nf=0,tf=0;
+function ciclo(ms){if(inRender){requestAnimationFrame(ciclo);return}const s=(ms-ult)/1000;ult=ms;listen(Math.min(6,Math.max(.1,s*60)));leggiSpettro();if(todo){comando(todo);todo=null}if(fermo)insegui(Math.max(0,s));else avanza(Math.max(0,s));disegna();nf++;if(ms-tf>1000){$('fps').textContent=Math.round(nf*1000/(ms-tf))+' fps';nf=0;tf=ms}if(!window.STOP)requestAnimationFrame(ciclo)}
+let tr=null;cv.onpointerdown=e=>{tr=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!tr)return;const h=cv.clientHeight*Z.zoom,dx=(e.clientX-tr[0])/h,dy=-(e.clientY-tr[1])/h,a=(Z.rol+or)*R1,c=Math.cos(a),s=Math.sin(a);tr=[e.clientX,e.clientY];P.px=Math.max(-1,Math.min(1,P.px-(c*dx-s*dy)));P.py=Math.max(-1,Math.min(1,P.py-(s*dx+c*dy)));slid.px();slid.py();ricorda()};
+cv.onpointerup=cv.onpointercancel=()=>tr=null;
+cv.addEventListener('wheel',e=>{e.preventDefault();P.zoom=Math.max(.3,Math.min(6,P.zoom*Math.exp(-e.deltaY*.0012)));slid.zoom();ricorda()},{passive:false});
+cv.ondblclick=()=>{for(const k of['zoom','px','py','rol'])P[k]=DEF[k];or=0;mostra()};
+const pausa=()=>{fermo=!fermo;$('pausa').textContent=fermo?'Riprendi':'Pausa'};$('pausa').onclick=pausa;$('riparti').onclick=semina;
+const full=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>dico('Schermo intero non disponibile qui'))};$('full').onclick=full;
+const foto=()=>{disegna();cv.toBlob(b=>scarica(b,'tessuto_creste_'+Date.now()+'.png'))};$('png').onclick=foto;
+const salvaSvg=()=>{scarica(new Blob([svg()],{type:'image/svg+xml'}),'tessuto_creste_'+Date.now()+'.svg');dico('SVG del fotogramma salvato')};$('svg').onclick=salvaSvg;
+const rr=(a,b)=>a+Math.random()*(b-a),ri_=(a,b)=>Math.round(rr(a,b)),pq=x=>Math.random()<x,un=a=>a[Math.random()*a.length|0];
+/* ---------- casuali con cronologia ---------- */
+const casoF=pal=>{ricordaC();generaC(pal);storia.splice(++iS,0,scatto());fuori=0;ultC=()=>casoF(pal);while(storia.length>200){storia.shift();iS--}};
+/* fotografa lo stato: audio, taratura e spunte restano fuori, i ritocchi fatti a mano entrano */
+const scatto=()=>Object.fromEntries(Object.entries(pulito()).filter(([k])=>!AUD.has(k)));
+const ricordaC=()=>{if(fuori)storia.splice(++iS,0,scatto());else storia[iS]=scatto();fuori=0};
+const vaiC=d=>{if(!storia.length)return d<0?dico('Nessun casuale precedente'):caso(1);ricordaC();
+ if(iS+d<0)return dico('Sei al primo della cronologia');if(iS+d>=storia.length)return(ultC||(()=>caso(1)))();
+ const{onb,onm}=P;applica(storia[iS+=d]);P.onb=onb;P.onm=onm;mostra();dico(`${iS+1} di ${storia.length}`)};
+$('cprec').onclick=()=>vaiC(-1);$('csucc').onclick=()=>vaiC(1);
+const caso=pal=>{casoF(pal);ultC=()=>caso(pal)};$('caso').onclick=()=>caso(1);$('casof').onclick=()=>casoF();
+const coda=o=>{o.sep=pq(.45)?0:pq(.8)?rr(2,12):rr(12,30);o.sepv=rr(.2,1.4);o.sepa=pq(.6)?90:ri_(-180,180);o.mos=P.onm?rr(.2,.75):0;o.mosb=ri_(8,48);o.blu=P.onb&&pq(.6)?rr(2,16):0;o.blud=P.onb&&(!o.blu||pq(.6))?rr(.4,1.8):0;o.blut=pq(.6)?0:ri_(1,2);o.blua=ri_(-90,90);o.scia=pq(.12)?rr(.5,.85):0;o.bag=pq(.4)?rr(.05,.3):0};
+const generaC=pal=>{const b=un(Object.values(FAB)),o={...P};for(const g of Object.values(G))for(const k in g)if(!['inv','invq','morf','nsvg'].includes(k))o[k]=b[k]??DEF[k];
+ const x=(j,...ks)=>{for(const k of ks){const g=Object.values(G).find(g=>k in g)[k];o[k]=Math.max(g[1],Math.min(g[2],o[k]*Math.exp(rr(-j,j))))}};
+ x(.45,'fr','ruv','neb','bor','evo');x(.3,'amp','sta','ban','dis');o.seme=ri_(0,999);o.liv=ri_(4,14);o.det=rr(.1,.8);o.aff=pq(.4)?rr(.3,1):0;o.gra0=rr(-.4,1.4);o.ondc=rr(.2,1.8);o.flu=rr(.02,.12)*(pq(.5)?1:-1);o.net=pq(.12)?1:0;
+ o.ril=pq(.6)?rr(.2,.95):0;o.laz=ri_(-75,75);o.filo=pq(.4)?rr(.3,1.5):0;o.filos=rr(.4,2.5);o.omb=pq(.6)?rr(.2,.8):0;o.gra=pq(.4)?rr(.15,.9):0;o.gdm=rr(.6,3);o.gst=rr(2,14);
+ if(o.lin||pq(.12)){o.lin=1;o.ldir=ri_(0,2);o.lnn=rr(9,30);o.lsp=rr(.2,.5)}
+ o.ava=pq(.6)?rr(-.4,.4):0;o.par=rr(.3,1.4);o.mar=pq(.6)?rr(-.3,.6):0;o.vaga=pq(.4)?rr(.1,.5):0;o.rol=pq(.3)?ri_(-90,90):pq(.4)?ri_(-15,15):0;o.zoom=Math.abs(o.rol)>15?rr(1.1,1.8):rr(.85,1.5);o.px=o.py=0;o.spec=pq(.2)?ri_(1,3):0;o.bluf=rr(0,.8);
+ coda(o);o.col=pal?palCaso():P.col;applica(o);dico('Casuale: '+o.liv+' creste')};
+const PA={'Base':{bass:['amp',.4],mid:['spe',.4],high:['filo',.4],kick:['onda',.6,220],snare:['flu',.5,220]},
+ 'Ritmo secco':{bass:['',0],mid:['',0],high:['filo',.3],kick:['amp',.7,170],snare:['filo',.8,130]},
+ 'Morbido':{bass:['amp',.3],mid:['neb',.3],high:['inte',.2],kick:['flu',.35,600],snare:['neb',.4,500]},
+ 'Onde d’urto':{bass:['amp',.25],mid:['',0],high:['filo',.35],kick:['onda',.9,220],snare:['onda',.5,180]},
+ 'Spettro':{bass:['',0],mid:['spe',.9],high:['filo',.35],kick:['zoom',.25,220],snare:['sep',.4,250]},
+ 'Cammino':{bass:['amp',.3],mid:['ruv',.3],high:['gra',.4],kick:['mar',.8,260],snare:['filo',.6,200]},
+ 'Colore':{bass:['ban',.3],mid:['tinta',.3],high:['filo',.3],kick:['mix',.8,300],snare:['flu',.8,250]},
+ 'Mosh':{bass:['amp',.35],mid:['sep',.4],high:['gra',.35],kick:['mos',.8,420],snare:['sep',.8,250]},
+ 'Inquadratura':{bass:['amp',.3],mid:['spe',.25],high:['filo',.3],kick:['zoom',.6,260],snare:['scossa',.6,250]},
+ 'Linee':{bass:['amp',.4],mid:['ban',.35],high:['filo',.3],kick:['lin',.9,350],snare:['ruv',.5,180]}};
+function metteA(o){for(const k in o){P['d'+k]=TI[o[k][0]];P['a'+k]=o[k][1];if(o[k][2])P['r'+k]=o[k][2]}accendi(Object.keys(o).map(k=>'d'+k));mostra()}
+for(const n in PA)$('paud').append(new Option(n,n));$('paud').append(new Option('Personalizzato',''));
+$('paud').onchange=e=>{if(PA[e.target.value])metteA(PA[e.target.value])};
+/* il menu dice quale preset audio è attivo, o Personalizzato */
+const qualeA=()=>{const f=Object.keys(PA).find(n=>Object.entries(PA[n]).every(([k,v])=>P['d'+k]==TI[v[0]]&&Math.abs(P['a'+k]-v[1])<.001&&(!v[2]||P['r'+k]==v[2])));$('paud').value=f||''};
+const casoA=()=>{const usati=new Set(),pr=(v,a,b,c,d)=>{const l=v.filter(x=>!usati.has(x)&&(x!="mos"||P.onm)&&(x!="blu"||P.onb)),k=un(l);usati.add(k);const o=[k,+rr(a,b).toFixed(2)];if(c)o.push(Math.round(rr(c,d)/5)*5);return o};metteA({kick:pr(['onda','amp','zoom','mar','mos','blu','vel','flu'],.35,.8,140,450),snare:pr(['sep','filo','onda','flu','scossa','tinta','mos','blu','ruv'],.4,.85,120,450),bass:pr(['amp','ban','neb','ruv'],.25,.55),mid:pr(['spe','neb','tinta','sep','ban'],.2,.5),high:pr(['filo','inte','gra','spe'],.25,.5)});dico('Audio casuale')};$('casoa').onclick=casoA;
+let mr,recA;$('rec').onclick=()=>{if(inRender)return;if(mr){mr.stop();return}try{const st=cv.captureStream(60);if(el&&srcN){recA=recA||ac.createMediaStreamDestination();srcN.connect(recA);st.addTrack(recA.stream.getAudioTracks()[0])}const ty=(el?['video/mp4;codecs=avc1.640033,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm']:['video/mp4;codecs=avc1.640033','video/webm;codecs=vp9','video/webm']).find(x=>MediaRecorder.isTypeSupported(x)),pz=[];mr=new MediaRecorder(st,{mimeType:ty,videoBitsPerSecond:6e7});mr.ondataavailable=e=>pz.push(e.data);
+ mr.onstop=()=>{scarica(new Blob(pz,{type:ty}),'tessuto_creste.'+(ty.includes('mp4')?'mp4':'webm'));mr=null;$('rec').textContent='Registra';$('rec').classList.remove('on')};mr.start(1000);$('rec').textContent='Ferma';$('rec').classList.add('on')}catch(e){mr=null;dico('Registrazione non disponibile in questo browser')}};
+for(const k of['onb','onm'])$(k).onchange=e=>{spunta(k,e.target.checked);e.target.blur()};
+document.addEventListener('click',e=>{if(e.target.tagName=='BUTTON')e.target.blur()});
+addEventListener('keydown',e=>{if(/^(text|number)$/.test(e.target.type)||e.target.tagName=='SELECT'||e.metaKey||e.ctrlKey)return;const k=e.key.toLowerCase();
+ if(k=='arrowleft'||k=='arrowright'){if(e.target.type!='range'){e.preventDefault();vaiC(k=='arrowleft'?-1:1)}}else if(k=='h')document.body.classList.toggle('nudo');else if(k=='f')full();else if(k==' '){e.preventDefault();pausa()}else if(k=='r')semina();else if(k=='p')foto();else if(k=='k')hit('kick');else if(k=='s')hit('snare');else if(k=='i')inverti();else if(k=='b')spunta('onb',!P.onb);else if(k=='m')spunta('onm',!P.onm);else if(k=='c')succ();else if(k=='g')succF();else if(k=='t')taglio();else if(k=='v')salvaSvg();else if(k=='a')$('casof').click();else if(k=='u')casoA();else if(k>='1'&&k<='9'){const n=Object.keys(FAB)[k-1];if(n){lista('f:'+n);carica('f:'+n)}}});
+$('ris').onchange=e=>{qual=+e.target.value;misura()};$('out').onchange=misura;addEventListener('resize',()=>{if(!inRender)misura()});
+cv.addEventListener('webglcontextlost',()=>location.reload());
+
+/* ---------- render fotogramma per fotogramma: H.264 dentro un MP4 scritto qui, senza librerie ---------- */
+function mux(width,height,sizes,keys,config,video,rate){
+ const U=n=>new Uint8Array(n),txt=s=>new TextEncoder().encode(s),i16=x=>Uint8Array.of(x>>>8,x),i32=x=>Uint8Array.of(x>>>24,x>>>16,x>>>8,x),i64=x=>cat(i32(Math.floor(x/4294967296)),i32(x));
+ function cat(...a){const r=U(a.reduce((s,b)=>s+b.length,0));let p=0;for(const b of a){r.set(b,p);p+=b.length}return r}
+ const box=(n,...a)=>{const b=cat(...a);return cat(i32(8+b.length),txt(n),b)},full=(n,...a)=>box(n,i32(0),...a),table=v=>{const b=U(v.length*4),d=new DataView(b.buffer);v.forEach((x,i)=>d.setUint32(4*i,x));return b};
+ const fr=sizes.length,ftyp=box('ftyp',txt('isom'),i32(512),txt('isomiso2avc1mp41')),mat=table([65536,0,0,0,65536,0,0,0,1073741824]),mvhd=full('mvhd',U(8),i32(rate),i32(fr),i32(65536),i16(256),U(10),mat,U(24),i32(2)),mdat=cat(i32(1),txt('mdat'),i64(video.size+16));
+ const moov=off=>box('moov',mvhd,box('trak',box('tkhd',i32(7),U(8),i32(1),U(4),i32(fr),U(12),U(2),U(2),mat,i32(width*65536),i32(height*65536)),box('mdia',full('mdhd',U(8),i32(rate),i32(fr),i16(21956),U(2)),full('hdlr',U(4),txt('vide'),U(12),U(1)),
+  box('minf',box('vmhd',i32(1),U(8)),box('dinf',full('dref',i32(1),box('url ',i32(1)))),box('stbl',full('stsd',i32(1),box('avc1',U(6),i16(1),U(16),i16(width),i16(height),i32(72*65536),i32(72*65536),U(4),i16(1),U(32),i16(24),i16(65535),box('avcC',config))),
+   full('stts',i32(1),i32(fr),i32(1)),full('stss',i32(keys.length),table(keys)),full('stsc',table([1,1,fr,1])),full('stsz',i32(0),i32(fr),table(sizes)),full('co64',i32(1),i64(off)))))));
+ return new Blob([ftyp,moov(ftyp.length+moov(0).length+mdat.length),mdat,video],{type:'video/mp4'})}
+let inRender=0;
+async function render(){if(inRender){inRender=2;return}if(mr)return dico('Prima ferma la registrazione');if(!window.VideoEncoder)return dico('Questo browser non fa il render: usa Registra');
+ const F=+$('rfps').value,N=Math.round(+$('dur').value*F),W=cv.width&~1,H=cv.height&~1,br=Math.min(12e7,Math.round(W*H*F*.2));inRender=1;let cfg=null,err=null,desc=null;
+ for(const codec of['avc1.640034','avc1.640033','avc1.4d0034','avc1.42e034','avc1.420028']){const t={codec,width:W,height:H,bitrate:br,framerate:F,latencyMode:'quality',avc:{format:'avc'}};try{if((await VideoEncoder.isConfigSupported(t)).supported){cfg=t;break}}catch(e){}}
+ if(!cfg){inRender=0;return dico('Formato troppo grande per l’encoder del browser: prova 1920 × 1080')}
+ const sizes=[],keys=[],parts=[],enc=new VideoEncoder({error:e=>err=e,output:(c,m)=>{if(m?.decoderConfig?.description){const d=m.decoderConfig.description;desc=new Uint8Array(ArrayBuffer.isView(d)?d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength):d.slice(0))}if(c.type=='key')keys.push(sizes.length+1);const a=new Uint8Array(c.byteLength);c.copyTo(a);sizes.push(a.length);parts.push(a)}});
+ $('ren').classList.add('on');$('out').disabled=$('ris').disabled=true;
+ try{enc.configure(cfg);M.fill(0);spettro.fill(0);
+  for(let i=0;i<N&&!err&&inRender==1;i++){avanza(1/F);disegna();const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/F),duration:Math.round(1e6/F),visibleRect:{x:0,y:0,width:W,height:H}});enc.encode(f,{keyFrame:i%(F*2)==0});f.close();
+   if(i%4==0){$('ren').textContent='Annulla · '+Math.round(100*i/N)+'%';await new Promise(r=>setTimeout(r,0))}while(enc.encodeQueueSize>6&&!err)await new Promise(r=>setTimeout(r,4))}
+  if(inRender==1&&!err)await enc.flush();if(err)throw err;
+  if(inRender==1){scarica(mux(W,H,sizes,keys,desc,new Blob(parts),F),NOME+'_'+Date.now()+'.mp4');dico('Render finito: '+N+' fotogrammi a '+F+' fps')}else dico('Render annullato')
+ }catch(e){dico('Render non riuscito: '+(e.message||e))}
+ if(enc.state!='closed')enc.close();inRender=0;$('ren').textContent='Render perfetto';$('ren').classList.remove('on');$('out').disabled=$('ris').disabled=false;misura();ult=performance.now()}
+$('ren').onclick=render;
+
+lista('f:Creste');disegnaPal();{let o={};try{o=JSON.parse(localStorage.getItem('tessuto_creste_stato')||'{}')||{}}catch(e){}applica(o,1)}sA=sDa=P.seme;misura();semina();requestAnimationFrame(m=>{ult=tf=m;ciclo(m)});
+</script></body></html>
