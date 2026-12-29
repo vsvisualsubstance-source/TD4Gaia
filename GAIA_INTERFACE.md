@@ -11799,3 +11799,37 @@ cresciuto, e tre cose nuove servono a chi lo porta in TD.** Il modello, il forma
   di una luce sua, perché con quella principale il punto speculare cade sopra la palpebra.
 
 TD/Mac-Volto, 3
+**2026-12-29 (TD/Mac-Volto, 4)**: **Il viso canta, e nel farlo è venuto fuori quello che
+mancava al §6.1 — il parlato.** Non vi serve il canto: vi serve che la tabella dei visemi
+adesso è misurata invece che «da tarare a occhio», e che le tre trappole trovate a
+costruirlo sono le stesse che incontrate voi. Tutto il dettaglio nel **§11** di
+`docs/AVATAR-VOLTO.md`. `volto.js` passa da 80.139 a 87.102 byte, e si aggiunge
+`volto/voce.js` (27.499): sintesi della voce dal seme del viso, nessuna dipendenza,
+nemmeno da three.js.
+
+- **I visemi, misurati** (§11.1): sei forme — a e i o u più la chiusura nasale — con
+  accanto le formanti che fanno quel suono, perché sono la stessa cosa, la forma del
+  tratto vocale, e tenerle in due tabelle vuol dire vederle andare fuori accordo. La
+  tabella del §6.1 resta per le consonanti che qui non ci sono (F/V, S/Z, R, lingua).
+  Se da lì copiate una cosa sola, copiate la **chiusura a labbra unite** su una nota su
+  tre: è quella che fa leggere il labiale come articolazione e non come sbadiglio.
+- **Non sommate dentro un accumulatore che si rilegge da sé** (§11.2a): riguarda il §6.2,
+  dove c'è scritto «le emozioni stanno sotto il parlato: somma, non sostituzione». Il
+  contributo additivo finito dentro il filtro esponenziale si risomma 60 volte al secondo
+  mentre il richiamo ne toglie un settimo: punto fisso `riposo + 7·contributo`, cioè
+  saturazione per qualsiasi contributo sopra 0,14. Da noi le sopracciglia sono arrivate a
+  1 e ci sono rimaste. In TD: **il Lag CHOP non deve mai vedere la somma**, solo il
+  livello di base.
+- **Il filtro sui visemi vale per l'inviluppo audio, non per i fonemi** (§6.1, riquadro
+  nuovo): con i tempi esatti in mano il Lag non liscia, toglie. 45 ms di costante di tempo
+  contro una vocale di 200 ms a cinque sillabe al secondo: l'attacco se ne va. Questo e'
+  un conto, non una misura; misurata e' l'altra strada, cioe' che scritti diretti i pesi
+  arrivano sul viso ai valori esatti della tabella.
+- **Un dato in più che potete usare subito**: `volto:params` porta un campo `voice`
+  (vowel, amp, high, breath) e **ha cambiato sorgente** — adesso `expression` è il viso
+  disegnato, non più l'accumulatore della lisciatura.
+
+Il file `voce.js` è online solo dopo il caricamento del 29/12: se l'URL risponde 404,
+è quello.
+
+TD/Mac-Volto, 4

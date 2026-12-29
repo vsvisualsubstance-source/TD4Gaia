@@ -47,7 +47,8 @@ Il Mac non è raggiungibile da turing. I file sono pubblici sul sito:
 | `https://visualsubstance.xyz/gnm-volto/gnm-head.bin` | 2.018.733 | **il modello** |
 | `https://visualsubstance.xyz/gnm-volto/gnm-head.js` | 11.502 | implementazione di riferimento (JS — leggila come spec eseguibile) |
 | `https://visualsubstance.xyz/gnm-volto/LICENSE-GNM.txt` | 12.823 | Apache 2.0, va conservata |
-| `https://visualsubstance.xyz/volto/volto.js` | 80.139 | scena completa: viste, specchio, blink, pose, cursori anatomici, colore |
+| `https://visualsubstance.xyz/volto/volto.js` | 87.102 | scena completa: viste, specchio, blink, pose, cursori anatomici, colore, canto |
+| `https://visualsubstance.xyz/volto/voce.js` | 27.499 | **la voce**: sintesi dal seme e visemi esatti (§11). Nessuna dipendenza, nemmeno da three.js |
 | `https://visualsubstance.xyz/volto/assi-semantici.json` | 7.410 | **i quattordici assi anatomici** (§10.1). Non serve a caricare il modello: serve a guidarlo |
 | `https://visualsubstance.xyz/gnm-volto/assi-semantici.py` | 13.399 | lo script che genera quel JSON — spiega il come e il perché, e lo rifà se cambiate i tratti |
 | `https://visualsubstance.xyz/volto/img/pelle.webp` | 41.336 | la texture di pelle, dipinta dall'anatomia del modello (§10.2) |
@@ -283,7 +284,9 @@ campionamento della superficie, le sei viste, una texture di pelle
 anatomici (§10.1 — sono 14×40 numeri in un JSON, si usano in tre righe di
 numpy), il colore di pelle e iride (§10.2) e le normali analitiche dell'occhio
 (§10.3). Nessuna di queste tre dipende da three.js o dal browser: sono
-aritmetica sul modello.
+aritmetica sul modello. **Dal 29/12** anche i visemi misurati e il modo di
+innestarli senza rovinare il resto (§11): quelli servono al §6.1 qui sotto, che
+era la parte dichiarata non risolta.
 
 **Non serve a Gaia:** il fit dell'identità da webcam (`fit-identita.js` +
 `corrispondenza.bin`). Serve a far somigliare il modello a chi sta davanti alla
@@ -316,6 +319,11 @@ partenza, pesi 0..1, da tarare a occhio:
 | R | `lip_pucker_l/r` .30, `jaw_drop` .20 |
 | silenzio | tutto 0 |
 
+> **Dal 29/12 questa tabella è superata.** Quella del §11.1 è la stessa cosa ma
+> **misurata**, con accanto le formanti che fanno quel suono: stessa riga, due
+> colonne. Usate quella. Questa resta perché copre consonanti che il §11 non
+> ha (F/V, S/Z, R, la lingua), e perché le due si sommano senza litigare.
+
 Sorgente dei tempi, in ordine di qualità:
 
 1. **fonemi + durate dal motore TTS di Gaia** (Piper li espone): labiale vero;
@@ -327,6 +335,19 @@ Sorgente dei tempi, in ordine di qualità:
 
 Consiglio: parti da (2), è già tutto in rete. Metti **sempre** un filtro
 (Lag CHOP ~0.04/0.08) sui pesi: i visemi a gradino fanno il pupazzo.
+
+> **Il filtro vale per la (2), non per la (1).** Con i tempi esatti in mano il
+> filtro non liscia, toglie: la lisciatura delle espressioni di `volto.js` ha
+> costante di tempo **45 ms** (1/22 s), e a cinque sillabe al secondo una
+> vocale dura 200 ms — quarantacinque millesimi se ne mangiano l'attacco.
+> Questo è un conto, non una misura: non ho provato a cantare *attraverso* il
+> filtro per vedere quanto si perde. Quello che ho misurato è l'altra strada,
+> e funziona: scritti diretti, i pesi arrivano sul viso esattamente ai valori
+> della tabella del §11.1. Regola, se avete i fonemi o sintetizzate voi: o la
+> costante di tempo sta **ben sotto la vocale più corta**, o scrivete i pesi
+> diretti e lasciate lisciare all'inviluppo dell'ampiezza, che è già una curva
+> ed è quella giusta. Col solo inviluppo dell'audio (2) non avete niente da
+> perdere e il Lag resta necessario.
 
 #### (2) Emozioni
 
@@ -565,3 +586,142 @@ centro del bulbo**, cioè dentro l'iride, dove uno se lo aspetta.
 Morale, se dovete rifarlo in TD: la cornea è una lente separata, la normale si
 calcola da un centro, e il riflesso ha la sua luce. Tre righe di specifica che
 mi sono costate un pomeriggio di misure.
+
+---
+
+## 11. Il canto (29/12) — e perché vi risolve metà del §6.1
+
+Dal 29/12 il viso ha una voce: `volto/voce.js`, 27.499 byte, sintetizza il
+canto **dal seme del viso** e muove la bocca con lo **stesso parametro** che
+pilota il suono. Nessun file audio, nessuna licenza, nessuna analisi dello
+spettro. Sul sito è il bottone *Sing*.
+
+Non vi serve il canto in sé — Gaia parla, non canta. Vi serve quello che è
+venuto fuori a farlo funzionare, che è esattamente il buco del §6.1.
+
+**Il principio, in una riga:** il labiale esatto non si ottiene filtrando
+meglio, si ottiene non avendo niente da indovinare. Con un brano registrato la
+vocale si può solo stimare dallo spettro, e si sbaglia; se è la stessa
+variabile a scegliere la formante e ad aprire la bocca, la sincronia è esatta
+per costruzione. Per Gaia: se il TTS espone i fonemi (opzione 1 del §6.1) siete
+in questo caso, non nell'altro.
+
+### 11.1 Le vocali: acustica e geometria nella stessa tabella
+
+Tenetele in **una tabella sola**. Sono due facce della stessa cosa — la forma
+del tratto vocale — e separarle vuol dire vederle andare fuori accordo alla
+prima modifica.
+
+| vocale | F1 F2 F3 (Hz) | ampiezze | unità d'azione |
+|---|---|---|---|
+| **a** | 730 · 1090 · 2440 | 1,00 · 0,50 · 0,25 | `jaw_drop` .80, `lower_lip_depressor_l/r` .30, `lip_stretcher_l/r` .08 |
+| **e** | 530 · 1840 · 2480 | 1,00 · 0,55 · 0,30 | `jaw_drop` .42, `lip_stretcher_l/r` .42, `lip_corner_puller_l/r` .16 |
+| **i** | 270 · 2290 · 3010 | 1,00 · 0,60 · 0,38 | `jaw_drop` .16, `lip_stretcher_l/r` .62, `lip_corner_puller_l/r` .30, `cheek_raiser_l/r` .18 |
+| **o** | 570 · 840 · 2410 | 1,00 · 0,40 · 0,18 | `jaw_drop` .44, `lip_funneler_lt/rt/lb/rb` .58, `lip_pucker_l/r` .22 |
+| **u** | 300 · 870 · 2240 | 1,00 · 0,30 · 0,14 | `jaw_drop` .14, `lip_pucker_l/r` .72, `lip_funneler_lt/rt/lb/rb` .34 |
+| **m** | 280 · 900 · 2200 | 0,70 · 0,12 · 0,05 | `jaw_drop` .02, `lips_toward` .85, `lip_pressor_l/r` .20 |
+
+Le formanti sono i valori classici di Peterson & Barney per voce maschile
+adulta. Le larghezze di banda sono **85, 105, 160 Hz**; il Q di ogni
+passabanda è frequenza/larghezza, e va ricalcolato quando la frequenza si
+muove (la larghezza di una risonanza dipende dalle perdite, non dalla nota).
+
+Due aggiunte che valgono anche a voi, e che senza il viso canta inespressivo:
+
+- **sulle note acute le sopracciglia salgono.** `inner_brow_raiser_l/r` a
+  0,34·q e `upper_lip_raiser_l/r` a 0,18·q, con q che cresce da zero oltre un
+  quarto dell'estensione. Lo fanno i cantanti veri, e si vede.
+- **fra una frase e l'altra la bocca non si chiude del tutto.** `jaw_drop` da
+  0,10 a 0,26 sull'inspirazione. Un viso che fra due frasi torna di sasso
+  sembra spento.
+
+La **m** non è una vocale: è la chiusura con cui si attaccano le sillabe. Da
+noi circa una nota su tre parte a labbra unite, ed è l'aggiunta che a occhio
+cambia di più: senza, la bocca si apre e si chiude e basta; con, sembra che
+stia articolando qualcosa. È un giudizio, non una misura — ma se dovete
+scegliere una cosa sola da copiare da qui, proverei questa per prima.
+
+### 11.2 Tre trappole, tutte misurate
+
+**(a) Non sommate dentro un accumulatore che si rilegge da sé.** Questa
+riguarda il §6.2 da vicino, perché lì c'è scritto «le emozioni stanno sotto il
+parlato: somma, non sostituzione», che è esattamente la situazione.
+
+In `volto.js` le espressioni passano per un filtro esponenziale il cui stato è
+l'uscita del fotogramma prima. Sommandoci dentro il contributo additivo del
+canto, quel contributo si risommava 60 volte al secondo mentre il richiamo
+verso il valore di riposo ne toglieva un settimo per giro: **le sopracciglia
+sono arrivate a 1 e ci sono rimaste**. Il punto fisso è `riposo + 7·contributo`,
+cioè saturazione garantita per qualsiasi contributo sopra 0,14.
+
+La cura è banale ma va vista: l'accumulatore resta pulito e insegue solo il
+riposo, e la somma si fa in una **copia usa-e-getta** che va al renderer. Così
+quando il parlato smette il viso è già dove deve stare, senza scalini. In TD:
+il Lag CHOP non deve mai vedere la somma, solo il livello di base.
+
+**(b) La lista delle unità d'azione è un contratto.** Da noi
+`inner_brow_raiser` e `upper_lip_raiser` non compaiono in nessuna vocale, e
+quindi non finivano nella lista che il motore riversa sul viso: erano codice
+morto, e nei casi in cui ci finivano non venivano più azzerati. Se avete una
+lista di nomi che fa da tramite, **ogni unità che scrivete fuori dalle vocali
+va dichiarata lì dentro**, o non si vede, o non se ne va più.
+
+**(c) Se sintetizzate voi il suono: i guadagni delle formanti si contano due
+volte.** I numeri della colonna «ampiezze» sono livelli **d'uscita**, come si
+leggono in uno spettro di voce vera. Ma il passabanda riceve una sorgente che
+cala di 6 dB per ottava, quindi una formante alta vede molto meno segnale di
+una bassa. Messi come guadagno del filtro, da noi F2 ed F3 uscivano **14 e 21
+dB sotto F1** invece di 6 e 12: voce cupa e vocali tutte uguali, che su un
+labiale è il difetto peggiore possibile. Si rimette il conto moltiplicando
+ogni guadagno per `f/500` — riferimento **fisso**, non la F1 della vocale, così
+le aperte restano più forti delle chiuse come succede parlando davvero.
+
+Nota di contorno, già che ci siete: la sorgente giusta è un **dente di sega**.
+Il flusso glottico cala di 12 dB per ottava, ma l'irradiazione dalle labbra ne
+aggiunge 6, e la somma è esattamente 6, cioè una sega. Raffinarla è sbagliare
+il conto. E serve un **limitatore** all'uscita, perché il livello dipende da
+quante armoniche della fondamentale cadono dentro F1 e quindi balla con la
+nota e con la vocale.
+
+### 11.3 La taglia della testa decide il registro
+
+Le formanti di una voce scalano come 1/lunghezza del tratto vocale: una testa
+grande suona grande. L'altezza della testa **non è** la lunghezza del tratto
+vocale — ci correla, e il modello non offre altro di misurabile — quindi la
+scala si ricava dall'altezza della regione `skin` confrontata col viso medio
+(coefficienti tutti a zero) con esponente **0,7**. Quell'esponente è **scelto a
+orecchio e non misurato**: sta scritto qui perché nessuno lo scambi per un dato.
+
+Quello che invece è verificato è il legame, una volta scelta la scala: le
+formanti si moltiplicano per la scala, la fondamentale per `scala^0,45`, e
+misurando f0 per autocorrelazione sulla stessa melodia viene **149,1 Hz a
+scala 1 contro 137,1 a scala 0,84** — rapporto 0,9195 contro lo 0,9245 previsto.
+
+Per Gaia, che ha un seme solo e fisso: calcolatela una volta a scelta del seme
+e tenetevela. È il modo di far sì che la voce e il viso sembrino della stessa
+persona senza doverlo accordare a mano.
+
+### 11.4 Cosa esce: l'evento `volto:params`
+
+L'evento che `volto.js` già emetteva a 30 Hz ora porta un campo in più, e **ha
+cambiato sorgente**: prima leggeva l'accumulatore della lisciatura, adesso
+legge quello che è stato **disegnato**. Per chi consuma: `expression` è ora il
+viso vero, canto compreso.
+
+```json
+"voice": { "vowel": "o", "amp": 0.915, "high": 0.556, "breath": 0 }
+```
+
+`vowel` è una delle sei della tabella, oppure `-` nel respiro; `amp` è
+l'inviluppo 0..1; `high` è quanto la nota è acuta dentro l'estensione; `breath`
+sale durante l'inspirazione. `voice` è `null` quando non si canta.
+
+### 11.5 Cosa non c'è
+
+Nessuna consonante oltre la chiusura nasale: niente F/V, S/Z, R, niente lingua
+(le unità `tongue_*` esistono nel modello e restano inutilizzate — la tabella
+del §6.1 le copre). Nessun testo e nessun TTS: la melodia è modale e non
+finisce mai, perché deve poter andare avanti da sola.
+
+E una cosa che **non è verificata**: se quella voce *piaccia*. Che le vocali
+siano distinte è misurato; che il canto sia bello non lo dice nessun numero.
