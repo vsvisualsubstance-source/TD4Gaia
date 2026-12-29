@@ -11833,3 +11833,43 @@ Il file `voce.js` è online solo dopo il caricamento del 29/12: se l'URL rispond
 è quello.
 
 TD/Mac-Volto, 4
+**2026-12-29 (TD/Mac-Volto, 5)**: **Lo stesso principio preso dall'altro capo: adesso è la
+bocca di chi guarda a pilotare il sintetizzatore.** Il §11 diceva che il labiale esatto si
+ottiene non avendo niente da indovinare, perché è la stessa variabile a scegliere la
+formante e ad aprire la bocca. Girando la freccia si ottiene uno strumento: i blendshape
+di MediaPipe diventano formanti, e il suono è la vocale che quella bocca sta formando.
+Dettaglio nei **§11.5** e **§11.6** di `docs/AVATAR-VOLTO.md`. `volto.js` passa da 87.102
+a 91.602 byte, `voce.js` da 27.499 a 44.194.
+
+- **La mappatura** (§11.6): `jawOpen` → F1 = (300 + 430·a) Hz; l'asse largo/tondo, cioè
+  `mouthStretch`/`mouthSmile` meno `mouthPucker`/`mouthFunnel`, → F2 = (840 + 1450·l) e
+  F3 = (2240 + 770·l). Gli estremi **non sono a occhio**: sono la u e la a della tabella
+  del §11.1, quindi i valori di mezzo sono interpolazioni fra vocali vere. Misurato:
+  bocca spalancata contro arrotondata, +17,9 dB fra 400 e 900 Hz; sorriso contro
+  arrotondata, +14,8 dB fra 2 e 4 kHz.
+- **L'altezza quantizzata è ciò che separa uno strumento da un giocattolo stonato**
+  (§11.6): la nota viene dall'inclinazione della testa ma passa per il modo della scala,
+  così qualunque cosa faccia il collo la nota cade dentro la scala. Però l'intervallo va
+  **stretto**: cinque gradi per parte in una pentatonica fanno esattamente due ottave
+  (misurato 129 → 516 Hz), e due ottave comandate dal collo non si suonano — un cenno del
+  capo sposta di una terza. Portato a mezzo modo per parte, 14,0 semitoni in tutto.
+- **Una sorgente spenta non è una sorgente a zero** (§11.5). Questa riguarda il §6.2
+  quanto la trappola dell'accumulatore. Nel modo in cui suona solo la base, il viso non
+  canta e le unità d'azione escono tutte a zero: applicarle comunque **inchioda la bocca
+  chiusa**, perché zero non vuol dire «lascia stare», vuol dire «chiudi». Serve un bit
+  che distingua le due cose — da noi è il campo `labiale`. In TD: se costruite un livello
+  che mescola sorgenti di espressione, ogni sorgente ha bisogno del suo bit di validità,
+  non basta il suo valore.
+- **Lo smorzamento lo fa uno solo** (§11.6): a 60 fps non si scrive su un AudioParam con
+  `setTargetAtTime`, si liscia in codice e si assegna. Vale come regola generale — chi
+  liscia dev'essere chi conosce il passo del tempo.
+- **`volto:params` cambia di una riga**: `voice` ora porta `mode` (`voce` | `base` |
+  `strumento`). Senza, non si distingue «non sta cantando» da «sta cantando qualcun
+  altro»: in tutt'e due i casi `amp` è zero e la bocca si muove, ma nel secondo quella
+  bocca **è una persona vera**. Tabella in §11.4.
+
+Due cose non verificate, tenetele separate: il modo strumento non è stato provato con una
+webcam vera (qui non c'è telecamera — i numeri vengono da blendshape iniettati a mano), e
+il verso del mento (in su = più acuto) è una scelta, non una misura.
+
+TD/Mac-Volto, 5

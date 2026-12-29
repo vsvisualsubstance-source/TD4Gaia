@@ -22,6 +22,14 @@ servono a voi più di quanto sembri. Dettaglio in §10, in fondo.
    del modello, e valgono anche in TD: vedi §10.3 prima di accendere un
    riflesso sull'occhio, o perderete lo stesso pomeriggio che ho perso io.
 
+**2026-12-29 (TD/Mac-Volto, 5)** — Il canto ha preso tre modi invece di uno, e
+la novità che vi riguarda è la terza: **la bocca di chi guarda, letta dalla
+webcam, pilota il sintetizzatore**. È la mappatura inversa di quella del §11.1,
+misurata, e per Gaia vale come secondo esempio dello stesso principio — se il
+parametro che apre la bocca è anche quello che fa il suono, la sincronia non si
+indovina. Dettaglio in §11.6. Il campo `voice` dell'evento ha un sottocampo in
+più (`mode`): vedi §11.4, è una riga sola ma cambia come si legge.
+
 ---
 
 ## 0. Cosa stiamo facendo
@@ -47,8 +55,8 @@ Il Mac non è raggiungibile da turing. I file sono pubblici sul sito:
 | `https://visualsubstance.xyz/gnm-volto/gnm-head.bin` | 2.018.733 | **il modello** |
 | `https://visualsubstance.xyz/gnm-volto/gnm-head.js` | 11.502 | implementazione di riferimento (JS — leggila come spec eseguibile) |
 | `https://visualsubstance.xyz/gnm-volto/LICENSE-GNM.txt` | 12.823 | Apache 2.0, va conservata |
-| `https://visualsubstance.xyz/volto/volto.js` | 87.102 | scena completa: viste, specchio, blink, pose, cursori anatomici, colore, canto |
-| `https://visualsubstance.xyz/volto/voce.js` | 27.499 | **la voce**: sintesi dal seme e visemi esatti (§11). Nessuna dipendenza, nemmeno da three.js |
+| `https://visualsubstance.xyz/volto/volto.js` | 91.602 | scena completa: viste, specchio, blink, pose, cursori anatomici, colore, canto |
+| `https://visualsubstance.xyz/volto/voce.js` | 44.194 | **la voce**: sintesi dal seme, visemi esatti, e la bocca vera come strumento (§11). Nessuna dipendenza, nemmeno da three.js |
 | `https://visualsubstance.xyz/volto/assi-semantici.json` | 7.410 | **i quattordici assi anatomici** (§10.1). Non serve a caricare il modello: serve a guidarlo |
 | `https://visualsubstance.xyz/gnm-volto/assi-semantici.py` | 13.399 | lo script che genera quel JSON — spiega il come e il perché, e lo rifà se cambiate i tratti |
 | `https://visualsubstance.xyz/volto/img/pelle.webp` | 41.336 | la texture di pelle, dipinta dall'anatomia del modello (§10.2) |
@@ -591,10 +599,10 @@ mi sono costate un pomeriggio di misure.
 
 ## 11. Il canto (29/12) — e perché vi risolve metà del §6.1
 
-Dal 29/12 il viso ha una voce: `volto/voce.js`, 27.499 byte, sintetizza il
+Dal 29/12 il viso ha una voce: `volto/voce.js`, 44.194 byte, sintetizza il
 canto **dal seme del viso** e muove la bocca con lo **stesso parametro** che
 pilota il suono. Nessun file audio, nessuna licenza, nessuna analisi dello
-spettro. Sul sito è il bottone *Sing*.
+spettro. Sul sito è il bottone *Sing*, che gira fra tre modi (§11.5).
 
 Non vi serve il canto in sé — Gaia parla, non canta. Vi serve quello che è
 venuto fuori a farlo funzionare, che è esattamente il buco del §6.1.
@@ -709,19 +717,127 @@ legge quello che è stato **disegnato**. Per chi consuma: `expression` è ora il
 viso vero, canto compreso.
 
 ```json
-"voice": { "vowel": "o", "amp": 0.915, "high": 0.556, "breath": 0 }
+"voice": { "mode": "voce", "vowel": "o", "amp": 0.915, "high": 0.556, "breath": 0 }
 ```
 
 `vowel` è una delle sei della tabella, oppure `-` nel respiro; `amp` è
 l'inviluppo 0..1; `high` è quanto la nota è acuta dentro l'estensione; `breath`
 sale durante l'inspirazione. `voice` è `null` quando non si canta.
 
-### 11.5 Cosa non c'è
+**`mode` (dal 29/12) dice chi sta cantando, e senza di lui gli altri campi si
+leggono male.** Tre valori:
+
+| `mode` | chi canta | cosa vale |
+|---|---|---|
+| `voce` | la melodia del seme | tutto, come sopra |
+| `base` | nessuno: suonano solo accordi e basso | `vowel` è `-` e `amp` è 0 **perché il viso non canta**, non perché la nota è finita |
+| `strumento` | la bocca vera, letta dalla webcam | `vowel` è `~`, `amp` segue l'apertura della bocca; le `expression` sono quelle dello specchio |
+
+Senza questo campo chi legge non distingue "non sta cantando" da "sta cantando
+qualcun altro": in tutt'e due i casi `amp` è zero e la bocca si muove. La
+differenza conta, perché nel secondo caso la bocca che vedete **è una persona
+vera** e non un'animazione da sincronizzare.
+
+### 11.5 I tre modi (29/12)
+
+Il bottone *Sing* gira come *View*, e i tre modi sono tre combinazioni di tre
+interruttori indipendenti dentro `voce.js` — `canta`, `base`, `strumento`:
+
+| bottone | `canta` | `base` | `strumento` | chi canta |
+|---|---|---|---|---|
+| *Sing: voice* | sì | no | no | la melodia del seme |
+| *Sing: backing* | no | **sì** | no | chi guarda, con la propria voce |
+| *Sing: mouth* | no | sì | **sì** | la bocca di chi guarda (§11.6) |
+
+`canta` e `strumento` **non possono stare accesi insieme**: l'oscillatore e i
+tre passabanda sono uno solo, e in due lo strapperebbero. `base` invece convive
+con tutt'e due, e nel terzo modo non è un ornamento: senza armonia sotto, una
+melodia quantizzata non si sente come intonata, si sente come casuale dentro una
+scala.
+
+**La trappola, e l'ho presa qui.** Nel modo *backing* il viso non canta, quindi
+`momento()` restituisce tutte le unità d'azione a zero. Se chi legge le applica
+comunque, la bocca resta **inchiodata chiusa** invece di fare le sue
+microespressioni: zero non vuol dire "lascia stare", vuol dire "chiudi". Per
+questo l'oggetto porta un campo `labiale`, vero solo nei fotogrammi in cui la
+voce comanda davvero la bocca. Misurato sulla pagina vera: apertura massima
+delle AU di bocca 0,106 in modo *backing* contro 0,073 a riposo (cioè le
+microespressioni vivono) e 0,80 in modo *voice*.
+
+Se in TD costruite un livello che mescola sorgenti di espressione, la morale è
+quella: **una sorgente spenta non è una sorgente a zero**, e serve un bit che le
+distingua.
+
+### 11.6 La bocca come strumento (29/12) — la mappatura inversa
+
+Il §11.1 va dalla vocale alla faccia. Questo va **dalla faccia al suono**: i
+blendshape di MediaPipe diventano formanti, e il sintetizzatore canta la vocale
+che quella bocca sta formando. Per Gaia è lo stesso principio del §11 preso
+dall'altro capo, ed è il pezzo che vi serve se un giorno volete che un visitatore
+*parli attraverso* l'avatar invece che davanti.
+
+**La mappatura, che non è arbitraria.** Un tratto vocale ha due gradi di libertà
+che contano, e sono due anche nella faccia:
+
+| asse | da MediaPipe | a cosa comanda |
+|---|---|---|
+| **apertura** | `jawOpen` | **F1** = (300 + 430·a) Hz · scala |
+| **largo/tondo** | `max(mouthStretch_l, mouthStretch_r, 0.8·mouthSmile_*)` meno `max(mouthPucker, mouthFunnel)`, riportato in 0..1 | **F2** = (840 + 1450·l) Hz · scala, **F3** = (2240 + 770·l) Hz · scala |
+| chiusura | `mouthClose` | smorza i guadagni e l'ampiezza, ma **non spegne** |
+
+Gli estremi non sono scelti a occhio: sono la **u** e la **a** della tabella del
+§11.1. Quindi i valori di mezzo sono interpolazioni fra vocali vere, e si sente
+la bocca che si muove invece di una successione di scatti.
+
+Misurato, iniettando i numeri che MediaPipe produrrebbe (non una faccia vera —
+vedi in fondo):
+
+* bocca spalancata contro bocca arrotondata, banda 400-900 Hz (dove vive F1):
+  **+17,9 dB**;
+* sorriso contro bocca arrotondata, banda 2-4 kHz (F2 e F3): **+14,8 dB**.
+
+Non sono sfumature: sono vocali diverse.
+
+**Due cose imparate, e tutt'e due riguardano chi lo rifà in TD.**
+
+*L'altezza va quantizzata, e stretta.* La nota viene dall'inclinazione della
+testa, ma passa per il modo della scala: qualunque cosa faccia il collo, la nota
+cade **dentro la scala**. Chi gioca non deve essere intonato, è il sistema a
+tenerlo dentro — e questa è la differenza fra uno strumento e un giocattolo
+stonato. L'ampiezza di quell'intervallo però era sbagliata: cinque gradi per
+parte, che in una pentatonica fanno **esattamente due ottave** (misurato: 129 →
+516 Hz, 24,0 semitoni). Due ottave comandate dal collo non si suonano, un cenno
+del capo sposta di una terza. Portata a mezzo modo per parte, cioè **14,0
+semitoni in tutto** (172,7 → 258,1 → 387,1 Hz, e cresce sempre): mezzo modo
+perché viene *lo stesso intervallo* in tutt'e due i tipi di scala — nella
+pentatonica il terzo grado sta a 7 semitoni, nella scala di sette il quarto sta
+anche lui a 7.
+
+*Lo smorzamento si fa fuori dal grafo audio.* A sessanta fotogrammi al secondo
+non si usa `setTargetAtTime` su un AudioParam: accumulerebbe sessanta eventi al
+secondo, e dopo un minuto la coda degli eventi conta più della musica. Si liscia
+in codice e si assegna il valore. In TD il problema non si pone nello stesso
+modo, ma la morale sì: **chi liscia dev'essere uno solo**, e dev'essere quello
+che conosce il passo del tempo.
+
+### 11.7 Cosa non c'è
 
 Nessuna consonante oltre la chiusura nasale: niente F/V, S/Z, R, niente lingua
 (le unità `tongue_*` esistono nel modello e restano inutilizzate — la tabella
 del §6.1 le copre). Nessun testo e nessun TTS: la melodia è modale e non
 finisce mai, perché deve poter andare avanti da sola.
 
-E una cosa che **non è verificata**: se quella voce *piaccia*. Che le vocali
-siano distinte è misurato; che il canto sia bello non lo dice nessun numero.
+E le cose che **non sono verificate**, da tenere separate da quelle misurate:
+
+* il modo *strumento* non è stato provato con una webcam vera: qui non c'è
+  telecamera, e i numeri del §11.6 vengono da blendshape iniettati a mano. Che
+  la mappatura risponda è misurato; che una faccia vera produca quei valori
+  nell'intervallo giusto, no;
+* il verso del mento (in su = più acuto) è una scelta, non una misura;
+* se quella voce *piaccia*. Che le vocali siano distinte è misurato; che il
+  canto sia bello non lo dice nessun numero. L'unico giudizio arrivato finora
+  diceva «sembra il canto di un prete in chiesa», ed era giusto: erano il
+  vibrato a 40 centesimi, 2,6 s di riverbero e una melodia senza accenti, tutt'e
+  tre corretti il 29/12. Se lo rifate in TD, **l'accento ritmico non è
+  rifinitura**: una melodia le cui durate escono a caso non ha battere, e senza
+  battere qualunque scala suona liturgica.
